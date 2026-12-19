@@ -59,30 +59,40 @@
     "date": "2027-06-18",
     "opponent": "Australia",
     "venue": "Trent Bridge",
-    "note": "Ashes 1"
+    "note": "Ashes 1",
+    "seriesId": "dd321613-5b40-4033-b33c-c4dee1656478",
+    "matchId": "6726d015-4e50-40b1-944c-e61b39b5fa87"
   },
   {
     "date": "2027-06-30",
     "opponent": "Australia",
     "venue": "Lord's",
-    "note": "Ashes 2"
+    "note": "Ashes 2",
+    "seriesId": "dd321613-5b40-4033-b33c-c4dee1656478",
+    "matchId": "51de9d97-6fe7-4949-8181-05cb662475fe"
   },
   {
     "date": "2027-07-08",
     "opponent": "Australia",
     "venue": "Edgbaston",
-    "note": "Ashes 3"
+    "note": "Ashes 3",
+    "seriesId": "dd321613-5b40-4033-b33c-c4dee1656478",
+    "matchId": "0e05d647-b4f8-44bc-9e07-fd625c1d998d"
   },
   {
     "date": "2027-07-21",
     "opponent": "Australia",
     "venue": "Southampton",
-    "note": "Ashes 4"
+    "note": "Ashes 4",
+    "seriesId": "dd321613-5b40-4033-b33c-c4dee1656478",
+    "matchId": "b2da6a06-4b41-469f-8a6d-ce6ba9e55c12"
   },
   {
     "date": "2027-07-29",
     "opponent": "Australia",
     "venue": "The Oval",
-    "note": "Ashes 5"
+    "note": "Ashes 5",
+    "seriesId": "dd321613-5b40-4033-b33c-c4dee1656478",
+    "matchId": "4426e527-c35b-43b6-b838-bcac2b4290e2"
   }
 ]
