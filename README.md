@@ -1,4 +1,6 @@
-# When will Joe Root pass Tendulkar?
+# When will Joe Root pass Sachin?
+
+A free tool to forecast when Root will overtake Sachin Tendulkar as Test cricket's leading run-scorer. At Root's current average of ~51, it will take him about 30 innings to go past Tendulkar. But if he has a productive 2027, where might he pass the world record?
 
 ## 👉 [**Try it live: fryerd.github.io/root-66-forecast**](https://fryerd.github.io/root-66-forecast/)
 
