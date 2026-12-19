@@ -44,12 +44,16 @@
     "date": "2027-03-11",
     "opponent": "Australia",
     "venue": "MCG",
-    "note": "150th Anniversary"
+    "note": "150th Anniversary",
+    "matchId": "180ab62c-093a-4c7c-86e2-adbe07598727",
+    "seriesId": "4a708cd9-0b6e-4315-94cc-c665beaa4acd"
   },
   {
     "date": "2027-05-28",
     "opponent": "Bangladesh",
-    "venue": "Lord's"
+    "venue": "Lord's",
+    "matchId": "0f6593b8-31bd-432b-9a13-d192f4a6548a",
+    "seriesId": "a4ba874b-a979-47ea-b6bb-3103d8585609"
   },
   {
     "date": "2027-06-18",
