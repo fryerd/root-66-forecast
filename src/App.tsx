@@ -2,6 +2,7 @@ import { useEffect, useMemo, useState } from "react";
 import rootData from "./data/root.json";
 import fixtureData from "./data/fixtures.json";
 import Slider from "./Slider";
+import { makeCard, shareImage } from "./shareCard";
 import { decodeState, encodeState, project, type DialMode, type Fixture, type Row } from "./lib/projection";
 
 // Default scenario: Root keeps scoring at his current Test average, rounded to a whole run (51 per innings).
@@ -84,6 +85,35 @@ export default function App() {
     } catch {
       /* clipboard unavailable: URL bar already holds the link */
     }
+  };
+
+  const [imgBusy, setImgBusy] = useState<"idle" | "busy" | "saved">("idle");
+  const shareCard = async () => {
+    if (!passRow) return;
+    setImgBusy("busy");
+    try {
+      const blob = await makeCard({
+        passLabel: `Passes Tendulkar in ${passRow.n} Tests`,
+        headline: passFixture?.venue ?? `In ${inningsToGo} ${inningsToGo === 1 ? "inning" : "innings"}`,
+        whenLine: passFixture
+          ? `${fmtDate(passFixture.date)} ${passFixture.date.slice(0, 4)} v ${passFixture.opponent}${passFixture.note ? ` (${passFixture.note})` : ""}`
+          : "Opposition TBC",
+        inningsLine: `in the ${passInnings} innings`,
+        forecastLine: mode === "test" ? `${dial} runs per Test` : `${Math.round(dial / 2)} runs per innings`,
+        average,
+        required: nf.format(needed + 1),
+        site: window.location.host + window.location.pathname.replace(/\/$/, ""),
+      });
+      const result = await shareImage(blob, "When will Joe Root pass Tendulkar?", window.location.href);
+      if (result === "downloaded") {
+        setImgBusy("saved");
+        setTimeout(() => setImgBusy("idle"), 1800);
+        return;
+      }
+    } catch {
+      /* image could not be made: leave the link share available */
+    }
+    setImgBusy("idle");
   };
 
   const innCell = (row: Row, k: 0 | 1) => {
@@ -267,9 +297,14 @@ export default function App() {
       </section>
 
       <footer>
-        <button className="share" onClick={share}>
-          {copied ? "Link copied" : "Share this forecast"}
-        </button>
+        <div className="shares">
+          <button className="share" onClick={shareCard} disabled={!passRow || imgBusy === "busy"}>
+            {imgBusy === "busy" ? "Making image…" : imgBusy === "saved" ? "Image saved" : "Share as image"}
+          </button>
+          <button className="share alt" onClick={share}>
+            {copied ? "Link copied" : "Copy link"}
+          </button>
+        </div>
       </footer>
       </div>
     </main>

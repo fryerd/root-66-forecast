@@ -71,3 +71,7 @@ input[type=number]::-webkit-inner-spin-button, input[type=number]::-webkit-outer
   .wrap { max-width: 1180px; display: grid; grid-template-columns: minmax(380px, 460px) minmax(0, 1fr); gap: 40px; align-items: start; padding-top: 24px; }
   .side { position: sticky; top: 16px; max-height: calc(100vh - 32px); overflow-y: auto; padding-right: 4px; }
 }
+
+.shares { display: grid; grid-template-columns: 3fr 2fr; gap: 8px; }
+.share.alt { background: var(--c); }
+.share:disabled { opacity: .5; cursor: default; }

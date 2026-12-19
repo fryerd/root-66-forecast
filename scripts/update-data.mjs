@@ -128,13 +128,15 @@ if (root.careerRuns !== totals.runs || root.innings !== totals.innings || root.n
   changed = true;
 }
 
-if (changed) {
-  root.asOf = new Date().toISOString();
-  root.source = "CricketData.org via daily update";
+if (changed || !OFFLINE) {
+  if (!OFFLINE) {
+    root.asOf = new Date().toISOString(); // time of this successful check
+    root.source = "CricketData.org via daily update";
+  }
   const strip = ({ matchEnded, ...f }) => f; // matchEnded is transient
   writeFileSync(fixPath, JSON.stringify(fixtures.map(strip), null, 2) + "\n");
   writeFileSync(rootPath, JSON.stringify(root, null, 2) + "\n");
-  console.log(`Updated. Career ${root.careerRuns} runs, ${root.innings} inns, ${root.notOuts} NO. API hits: ${hits}.`);
+  console.log(`${changed ? "Updated" : "Checked, no new results"}. Career ${root.careerRuns} runs, ${root.innings} inns, ${root.notOuts} NO. API hits: ${hits}.`);
 } else {
   console.log(`No changes. API hits: ${hits}.`);
 }
