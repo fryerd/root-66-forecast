@@ -17,6 +17,8 @@ const asOf = new Date(rootData.asOf);
 const asOfTime = asOf.toLocaleTimeString("en-GB", { hour: "2-digit", minute: "2-digit" });
 const asOfDay = asOf.toLocaleDateString("en-GB", { weekday: "short", day: "numeric", month: "short" }).replace(",", "");
 const average = careerAverage.toFixed(2);
+// Image sharing is built but switched off while we work on it.
+const SHOW_SHARE_IMAGE = false;
 
 const RANGE = {
   test: { min: 5, max: 200, step: 5, label: "Expected runs per Test" },
@@ -297,14 +299,20 @@ export default function App() {
       </section>
 
       <footer>
-        <div className="shares">
-          <button className="share" onClick={shareCard} disabled={!passRow || imgBusy === "busy"}>
-            {imgBusy === "busy" ? "Making image…" : imgBusy === "saved" ? "Image saved" : "Share as image"}
+        {SHOW_SHARE_IMAGE ? (
+          <div className="shares">
+            <button className="share" onClick={shareCard} disabled={!passRow || imgBusy === "busy"}>
+              {imgBusy === "busy" ? "Making image…" : imgBusy === "saved" ? "Image saved" : "Share as image"}
+            </button>
+            <button className="share alt" onClick={share}>
+              {copied ? "Link copied" : "Copy link"}
+            </button>
+          </div>
+        ) : (
+          <button className="share" onClick={share}>
+            {copied ? "Link copied" : "Share this forecast"}
           </button>
-          <button className="share alt" onClick={share}>
-            {copied ? "Link copied" : "Copy link"}
-          </button>
-        </div>
+        )}
       </footer>
       </div>
     </main>
