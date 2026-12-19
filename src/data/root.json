@@ -1,0 +1,14 @@
+{
+  "asOf": "2026-12-19T15:37:37.880Z",
+  "careerRuns": 14445,
+  "innings": 311,
+  "notOuts": 27,
+  "tendulkarRuns": 15921,
+  "source": "CricketData.org via daily update",
+  "baseline": {
+    "runs": 14278,
+    "innings": 309,
+    "notOuts": 26,
+    "note": "Career totals before the 1st Test v South Africa, 17 Dec 2026"
+  }
+}

@@ -1,0 +1,277 @@
+import { useEffect, useMemo, useState } from "react";
+import rootData from "./data/root.json";
+import fixtureData from "./data/fixtures.json";
+import Slider from "./Slider";
+import { decodeState, encodeState, project, type DialMode, type Fixture, type Row } from "./lib/projection";
+
+// Default scenario: Root keeps scoring at his current Test average, rounded to a whole run (51 per innings).
+const careerAverage = rootData.careerRuns / (rootData.innings - rootData.notOuts);
+const DEFAULT_DIAL = 2 * Math.round(careerAverage); // dial is runs per Test
+const DEFAULT_MODE: DialMode = "innings";
+const fixtures = fixtureData as Fixture[];
+const nf = new Intl.NumberFormat("en-GB");
+const fmtDate = (iso: string) =>
+  new Date(iso + "T00:00:00").toLocaleDateString("en-GB", { day: "numeric", month: "short" });
+const asOf = new Date(rootData.asOf);
+const asOfTime = asOf.toLocaleTimeString("en-GB", { hour: "2-digit", minute: "2-digit" });
+const asOfDay = asOf.toLocaleDateString("en-GB", { weekday: "short", day: "numeric", month: "short" }).replace(",", "");
+const average = careerAverage.toFixed(2);
+
+const RANGE = {
+  test: { min: 5, max: 200, step: 5, label: "Expected runs per Test" },
+  innings: { min: 1, max: 100, step: 1, label: "Expected runs per innings" },
+} as const;
+
+export default function App() {
+  const initial = useMemo(() => decodeState(window.location.hash, DEFAULT_DIAL, DEFAULT_MODE), []);
+  const [dial, setDial] = useState(initial.dial); // always runs per Test
+  const [mode, setMode] = useState<DialMode>(initial.mode);
+  const [overrides, setOverrides] = useState<Record<string, number>>(initial.overrides);
+  const [editing, setEditing] = useState(Object.keys(initial.overrides).length > 0);
+  const [copied, setCopied] = useState(false);
+  useEffect(() => {
+    const isDefault = dial === DEFAULT_DIAL && mode === DEFAULT_MODE && Object.keys(overrides).length === 0;
+    history.replaceState(
+      null,
+      "",
+      window.location.pathname + (isDefault ? "" : "#" + encodeState(dial, overrides, mode)),
+    );
+  }, [dial, mode, overrides]);
+
+  const p = useMemo(
+    () => project({ careerRuns: rootData.careerRuns, target: rootData.tendulkarRuns, fixtures, dial, overrides }),
+    [dial, overrides],
+  );
+
+  const passRow = p.passIndex >= 0 ? p.rows[p.passIndex] : null;
+  const passFixture = passRow?.fixture ?? null;
+  const passInnings = passRow
+    ? passRow.after - passRow.runs + passRow.inn[0] > rootData.tendulkarRuns
+      ? "1st"
+      : "2nd"
+    : null;
+  // Innings still to bat until he passes (only used when the passing Test isn't scheduled yet)
+  const inningsToGo = passRow
+    ? p.rows.slice(0, p.passIndex).filter((x) => !x.played).length * 2 + (passInnings === "1st" ? 1 : 2)
+    : 0;
+  const needed = rootData.tendulkarRuns - rootData.careerRuns;
+  const pct = Math.min(100, (rootData.careerRuns / rootData.tendulkarRuns) * 100);
+  const nOverrides = Object.keys(overrides).length;
+
+  const r = RANGE[mode];
+  const sliderValue = mode === "test" ? dial : Math.round(dial / 2);
+
+  const switchMode = (m: DialMode) => {
+    if (m === mode) return;
+    // keep the number sensible when moving between the two scales
+    setDial((d) => (m === "innings" ? 2 * Math.max(1, Math.round(d / 2)) : Math.max(5, Math.round(d / 5) * 5)));
+    setMode(m);
+  };
+
+  const setOverride = (key: string, v: number | null) =>
+    setOverrides((o) => {
+      const next = { ...o };
+      if (v === null || Number.isNaN(v)) delete next[key];
+      else next[key] = Math.max(0, Math.min(400, Math.round(v)));
+      return next;
+    });
+
+  const share = async () => {
+    try {
+      await navigator.clipboard.writeText(window.location.href);
+      setCopied(true);
+      setTimeout(() => setCopied(false), 1800);
+    } catch {
+      /* clipboard unavailable: URL bar already holds the link */
+    }
+  };
+
+  const innCell = (row: Row, k: 0 | 1) => {
+    const val = row.inn[k];
+    if (row.played) return <span>{val}{row.notOut[k] ? "*" : ""}</span>;
+    const key = `${row.n}.${k + 1}`;
+    if (editing)
+      return (
+        <input
+          type="number"
+          inputMode="numeric"
+          min={0}
+          max={400}
+          aria-label={`Runs in innings ${k + 1} of Test ${row.n}`}
+          className={row.overridden[k] ? "ovr" : ""}
+          value={val}
+          onChange={(e) => setOverride(key, e.target.value === "" ? null : Number(e.target.value))}
+        />
+      );
+    return <span className={row.overridden[k] ? "ovr-text" : ""}>{val}</span>;
+  };
+
+  return (
+    <main className="wrap">
+      <div className="col">
+      <div className="topline">
+        <span>
+          {p.passIndex === -1 ? (
+            <>Not in sight</>
+          ) : (
+            <>
+              <span className="y">{p.testsToGo}</span> {p.testsToGo === 1 ? "Test" : "Tests"} to go
+            </>
+          )}
+        </span>
+        <span className="y">
+          As of {asOfTime} {asOfDay}
+        </span>
+      </div>
+      <header className="titlebar">
+        <h1>Root v Tendulkar</h1>
+      </header>
+      <div className="progress">
+        <div className="bar" role="progressbar" aria-label="Progress to Tendulkar's total" aria-valuenow={Math.round(pct)} aria-valuemin={0} aria-valuemax={100}>
+          <div style={{ width: pct + "%" }} />
+        </div>
+        <div className="legend c">
+          <span>{nf.format(rootData.careerRuns)} runs</span>
+          <span>{nf.format(rootData.tendulkarRuns)} Tendulkar</span>
+        </div>
+      </div>
+
+      <section className="block">
+        <dl className="stats">
+          <div>
+            <dt>Test Runs</dt>
+            <dd>{nf.format(rootData.careerRuns)}</dd>
+          </div>
+          <div>
+            <dt>Runs required</dt>
+            <dd>{nf.format(needed + 1)}</dd>
+          </div>
+          <div>
+            <dt>Test Average</dt>
+            <dd>{average}</dd>
+          </div>
+        </dl>
+      </section>
+
+      <section className="block" aria-live="polite">
+        <div className="g">{passRow ? `Passes Tendulkar in ${passRow.n} Tests` : `Not within ${p.rows.length} Tests`}</div>
+        <h2 className="venue">{passRow
+            ? passFixture?.venue ?? `In ${inningsToGo} ${inningsToGo === 1 ? "inning" : "innings"}`
+            : "Not in sight"}</h2>
+        {passRow && (
+          <>
+            {passFixture ? (
+              <div className="w">
+                {fmtDate(passFixture.date)} {passFixture.date.slice(0, 4)} v {passFixture.opponent}
+                {passFixture.note ? ` (${passFixture.note})` : ""}
+              </div>
+            ) : (
+              <div className="w">Opposition TBC</div>
+            )}
+            <div className="c">in the {passInnings} innings</div>
+          </>
+        )}
+      </section>
+
+      <section className="block dial">
+        <div className="g">Forecast Root&apos;s average</div>
+        <Slider
+          value={sliderValue}
+          min={r.min}
+          max={r.max}
+          step={r.step}
+          label={r.label}
+          passN={passRow ? passRow.n : null}
+          onChange={(v) => setDial(mode === "test" ? v : 2 * v)}
+        />
+        <div className="c">{r.label}</div>
+        <div className="seg" role="group" aria-label="What the dial controls">
+          <button
+            className={mode === "innings" ? "on" : ""}
+            aria-pressed={mode === "innings"}
+            onClick={() => switchMode("innings")}
+          >
+            Per innings
+          </button>
+          <button className={mode === "test" ? "on" : ""} aria-pressed={mode === "test"} onClick={() => switchMode("test")}>
+            Per Test
+          </button>
+        </div>
+      </section>
+      </div>
+      <div className="col side">
+      <section>
+        <div className="fixbar">
+          <span>Upcoming fixtures</span>
+          <span className="keys">
+            {nOverrides > 0 && (
+              <button
+                className="editkey reset"
+                onClick={() => {
+                  setOverrides({});
+                  setEditing(false);
+                }}
+                aria-label="Reset edited scores"
+              >
+                Reset
+              </button>
+            )}
+            {mode === "innings" && (
+              <button className="editkey" onClick={() => setEditing((e) => !e)} aria-pressed={editing} aria-label="Edit innings">
+                {editing ? "Done" : "Edit"}
+              </button>
+            )}
+          </span>
+        </div>
+        <div className={`table${mode === "test" ? " single" : ""}`} role="table">
+          <div className="row head" role="row">
+            <div />
+            <div />
+            {mode === "innings" ? (
+              <>
+                <div className="runs">1st</div>
+                <div className="runs">2nd</div>
+              </>
+            ) : (
+              <div className="runs">Runs</div>
+            )}
+            <div className="after">Total</div>
+          </div>
+          {p.rows.map((row) => (
+            <div key={row.n} className={`row${row.passes ? " pass" : ""}${row.played ? " done" : ""}`} role="row">
+              <div className="num">{row.n}</div>
+              <div className="what">
+                <strong>{row.fixture ? `${row.fixture.opponent}, ${row.fixture.venue}` : "Not yet announced"}</strong>
+                <small>
+                  {row.fixture ? fmtDate(row.fixture.date) : "TBC"}
+                  {row.fixture?.note ? ` · ${row.fixture.note}` : ""}
+                </small>
+              </div>
+              {mode === "innings" ? (
+                <>
+                  <div className="runs">{innCell(row, 0)}</div>
+                  <div className="runs">{innCell(row, 1)}</div>
+                </>
+              ) : (
+                <div className="runs">
+                  <span className={row.overridden[0] || row.overridden[1] ? "ovr-text" : ""}>{row.runs}</span>
+                </div>
+              )}
+              <div className="after">
+                {nf.format(row.after)}
+                <small>{row.toGo < 0 ? `+${-row.toGo}` : `${nf.format(row.toGo)} to go`}</small>
+              </div>
+            </div>
+          ))}
+        </div>
+      </section>
+
+      <footer>
+        <button className="share" onClick={share}>
+          {copied ? "Link copied" : "Share this forecast"}
+        </button>
+      </footer>
+      </div>
+    </main>
+  );
+}

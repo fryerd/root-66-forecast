@@ -1,0 +1,84 @@
+[
+  {
+    "date": "2026-12-17",
+    "opponent": "South Africa",
+    "venue": "Johannesburg",
+    "played": true,
+    "actualRuns": 167,
+    "innings": [
+      19,
+      148
+    ],
+    "notOut": [
+      false,
+      true
+    ],
+    "matchId": "331337d2-5c24-4478-ad50-298525724c95",
+    "seriesId": "93247670-a816-4dde-a282-be0e867e3d26"
+  },
+  {
+    "date": "2026-12-26",
+    "opponent": "South Africa",
+    "venue": "Centurion",
+    "matchId": "549686c8-e049-479d-8832-a253a3438830",
+    "seriesId": "93247670-a816-4dde-a282-be0e867e3d26"
+  },
+  {
+    "date": "2027-01-03",
+    "opponent": "South Africa",
+    "venue": "Cape Town",
+    "matchId": "ddb979ef-cd30-4152-bed2-630059d364f0",
+    "seriesId": "93247670-a816-4dde-a282-be0e867e3d26"
+  },
+  {
+    "date": "2027-02-14",
+    "opponent": "Bangladesh",
+    "venue": "Mirpur"
+  },
+  {
+    "date": "2027-02-22",
+    "opponent": "Bangladesh",
+    "venue": "Sylhet"
+  },
+  {
+    "date": "2027-03-11",
+    "opponent": "Australia",
+    "venue": "MCG",
+    "note": "150th Anniversary"
+  },
+  {
+    "date": "2027-05-28",
+    "opponent": "Bangladesh",
+    "venue": "Lord's"
+  },
+  {
+    "date": "2027-06-18",
+    "opponent": "Australia",
+    "venue": "Trent Bridge",
+    "note": "Ashes 1"
+  },
+  {
+    "date": "2027-06-30",
+    "opponent": "Australia",
+    "venue": "Lord's",
+    "note": "Ashes 2"
+  },
+  {
+    "date": "2027-07-08",
+    "opponent": "Australia",
+    "venue": "Edgbaston",
+    "note": "Ashes 3"
+  },
+  {
+    "date": "2027-07-21",
+    "opponent": "Australia",
+    "venue": "Southampton",
+    "note": "Ashes 4"
+  },
+  {
+    "date": "2027-07-29",
+    "opponent": "Australia",
+    "venue": "The Oval",
+    "note": "Ashes 5"
+  }
+]
