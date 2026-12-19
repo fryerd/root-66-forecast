@@ -99,6 +99,10 @@ for (const fx of fixtures) {
     console.warn(`! ${fx.venue}: finished but Root not in the scorecard, left as is`);
     continue;
   }
+  if (entries.some((b) => /^batting$/i.test(b["dismissal-text"] ?? ""))) {
+    console.warn(`! ${fx.venue}: match ended but the scorecard still shows Root "batting" (not updated yet), will retry tomorrow`);
+    continue;
+  }
   const notOutFlag = (b) => /not out|batting/i.test(b["dismissal-text"] ?? "") || b.dismissal === "not out";
   const innings = [entries[0]?.r ?? 0, entries[1]?.r ?? 0];
   const notOut = [entries[0] ? notOutFlag(entries[0]) : false, entries[1] ? notOutFlag(entries[1]) : false];
