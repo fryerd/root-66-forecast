@@ -149,7 +149,7 @@ export default function App() {
       <div className="col">
       <div className="topline">
         <span className="y">
-          Data as of {asOfTime} {asOfDay}
+          As of {asOfTime} {asOfDay}
         </span>
       </div>
       <header className="titlebar">
