@@ -18,7 +18,7 @@ describe("WormPage", () => {
       expect(t).toContain(`Root v ${r.name}`);
       expect(t).toMatch(/Root Avg ~\s?51/);
       expect(html).not.toContain("NaN");
-      expect((html.match(/aria-pressed="true"/g) ?? []).length).toBe(1);
+      expect(html).toContain("Change who Root is compared with"); // the name in the title opens the picker
       expect((html.match(/<polyline/g) ?? []).length).toBe(3);
     });
   }

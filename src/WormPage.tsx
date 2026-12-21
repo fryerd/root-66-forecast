@@ -1,6 +1,7 @@
 import { useMemo, useState, type KeyboardEvent, type PointerEvent } from "react";
 import { layout, maxTests, readoutAt, type WormSeries } from "./lib/worm";
-import { RIVALS, rivalName, type RivalKey } from "./lib/rivals";
+import { rivalName, type RivalKey } from "./lib/rivals";
+import RivalPicker from "./RivalPicker";
 
 const W = 358, H = 300, PL = 44, PR = 344, PT = 10, PB = 26;
 const nf = new Intl.NumberFormat("en-GB");
@@ -18,6 +19,7 @@ interface Props {
 export default function WormPage({ series, rival, onRival, perInnings, asOf, onBack }: Props) {
   const name = rivalName(rival);
   const target = series.rival[series.rival.length - 1]; // the rival's career total
+  const [picking, setPicking] = useState(false);
   const [picked, setPicked] = useState<number>(series.nowTests);
   const { xMax, yMax, yTicks, shown } = useMemo(() => layout(series, target), [series, target]);
   const sx = (n: number) => PL + ((PR - PL) * n) / xMax;
@@ -70,14 +72,13 @@ export default function WormPage({ series, rival, onRival, perInnings, asOf, onB
             <path d="M26 12H4M12 3L3 12l9 9" fill="none" stroke="currentColor" strokeWidth="3" strokeLinecap="square" />
           </svg>
         </button>
-        <h1>Root v {name}</h1>
+        <h1>
+          Root v{" "}
+          <button className="rivalname" onClick={() => setPicking(true)} aria-haspopup="dialog" aria-label={`Root v ${name}. Change who Root is compared with`}>
+            {name} <span aria-hidden="true">▾</span>
+          </button>
+        </h1>
       </header>
-
-      <div className="rivals" role="group" aria-label="Compare Root with">
-        {RIVALS.map((x) => (
-          <button key={x.key} className="pastkey" aria-pressed={x.key === rival} onClick={() => onRival(x.key)}>{x.name}</button>
-        ))}
-      </div>
 
       <div className="wkey">
         <span>
@@ -151,6 +152,17 @@ export default function WormPage({ series, rival, onRival, perInnings, asOf, onB
       </section>
 
       <button className="bigback" onClick={onBack}>Back</button>
+
+      {picking && (
+        <RivalPicker
+          current={rival}
+          onPick={(k) => {
+            onRival(k);
+            setPicking(false);
+          }}
+          onClose={() => setPicking(false)}
+        />
+      )}
     </main>
   );
 }
