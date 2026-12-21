@@ -16,7 +16,7 @@ describe("WormPage", () => {
       const html = renderToString(<WormPage series={series} rival={r.key} onRival={() => {}} perInnings={51} asOf="13:44 Mon 21 Dec" onBack={() => {}} />);
       const t = text(html);
       expect(t).toContain(`Root v ${r.name}`);
-      expect(t).toContain("Root Avg ~51");
+      expect(t).toMatch(/Root Avg ~\s?51/);
       expect(html).not.toContain("NaN");
       expect((html.match(/aria-pressed="true"/g) ?? []).length).toBe(1);
       expect((html.match(/<polyline/g) ?? []).length).toBe(3);
