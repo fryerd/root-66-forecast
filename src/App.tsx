@@ -46,6 +46,12 @@ export default function App() {
     [dial, overrides],
   );
 
+  // Display numbers count upcoming Tests from now (played Tests get a tick), so the header,
+  // the passing line, the slider bubble and the highlighted row always agree.
+  const dispN = useMemo(() => {
+    let c = 0;
+    return p.rows.map((r) => (r.played ? null : ++c));
+  }, [p]);
   const passRow = p.passIndex >= 0 ? p.rows[p.passIndex] : null;
   const passFixture = passRow?.fixture ?? null;
   const passInnings = passRow
@@ -95,7 +101,7 @@ export default function App() {
     setImgBusy("busy");
     try {
       const blob = await makeCard({
-        passLabel: `Passes Tendulkar in ${passRow.n} Tests`,
+        passLabel: `Passes Tendulkar in ${p.testsToGo} Tests`,
         headline: passFixture?.venue ?? `In ${inningsToGo} ${inningsToGo === 1 ? "inning" : "innings"}`,
         whenLine: passFixture
           ? `${fmtDate(passFixture.date)} ${passFixture.date.slice(0, 4)} v ${passFixture.opponent}${passFixture.note ? ` (${passFixture.note})` : ""}`
@@ -186,7 +192,7 @@ export default function App() {
       </section>
 
       <section className="block" aria-live="polite">
-        <div className="g">{passRow ? `Passes Tendulkar in ${passRow.n} Tests` : `Not within ${p.rows.length} Tests`}</div>
+        <div className="g">{passRow ? `Passes Tendulkar in ${p.testsToGo} ${p.testsToGo === 1 ? "Test" : "Tests"}` : `Not within ${p.rows.length} Tests`}</div>
         <h2 className="venue">{passRow
             ? passFixture?.venue ?? `In ${inningsToGo} ${inningsToGo === 1 ? "inning" : "innings"}`
             : "Not in sight"}</h2>
@@ -213,7 +219,7 @@ export default function App() {
           max={r.max}
           step={r.step}
           label={r.label}
-          passN={passRow ? passRow.n : null}
+          passN={passRow ? p.testsToGo : null}
           onChange={(v) => setDial(mode === "test" ? v : 2 * v)}
         />
         <div className="c">{r.label}</div>
@@ -269,9 +275,9 @@ export default function App() {
             )}
             <div className="after">Total</div>
           </div>
-          {p.rows.map((row) => (
+          {p.rows.map((row, i) => (
             <div key={row.n} className={`row${row.passes ? " pass" : ""}${row.played ? " done" : ""}`} role="row">
-              <div className="num">{row.n}</div>
+              <div className="num">{row.played ? "✓" : dispN[i]}</div>
               <div className="what">
                 <strong>{row.fixture ? `${row.fixture.opponent}, ${row.fixture.venue}` : "Not yet announced"}</strong>
                 <small>
