@@ -279,9 +279,9 @@ export default function App() {
             <div key={row.n} className={`row${row.passes ? " pass" : ""}${row.played ? " done" : ""}`} role="row">
               <div className="num">{row.played ? "✓" : dispN[i]}</div>
               <div className="what">
-                <strong>{row.fixture ? `${row.fixture.opponent}, ${row.fixture.venue}` : "Not yet announced"}</strong>
+                <strong>{row.fixture ? row.fixture.opponent : "Not yet announced"}</strong>
                 <small>
-                  {row.fixture ? fmtDate(row.fixture.date) : "TBC"}
+                  {row.fixture ? `${row.fixture.venue} · ${fmtDate(row.fixture.date)}` : "TBC"}
                   {row.fixture?.note ? ` · ${row.fixture.note}` : ""}
                 </small>
               </div>
