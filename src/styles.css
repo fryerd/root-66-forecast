@@ -104,4 +104,4 @@ input[type=number]::-webkit-inner-spin-button, input[type=number]::-webkit-outer
 .pastkey:disabled { opacity: .35; cursor: default; }
 .row .rowlink { display: contents; }
 a.rowlink { color: inherit; text-decoration: none; }
-.row.done.link { cursor: pointer; }
+.row.done.pastlink { cursor: pointer; }

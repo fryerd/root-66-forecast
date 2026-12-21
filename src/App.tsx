@@ -349,7 +349,7 @@ export default function App() {
           {p.rows.map((row, i) => (
             <div
               key={row.n}
-              className={`row${row.passes ? " pass" : ""}${row.played ? " done link" : ""}`}
+              className={`row${row.passes ? " pass" : ""}${row.played ? " done pastlink" : ""}`}
               role="row"
               {...(row.played
                 ? { tabIndex: 0, onClick: () => openPage("past"), onKeyDown: (e: KeyboardEvent) => { if (e.key === "Enter" || e.key === " ") { e.preventDefault(); openPage("past"); } } }
