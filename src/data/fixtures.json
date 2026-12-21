@@ -14,7 +14,9 @@
       true
     ],
     "matchId": "331337d2-5c24-4478-ad50-298525724c95",
-    "seriesId": "93247670-a816-4dde-a282-be0e867e3d26"
+    "seriesId": "93247670-a816-4dde-a282-be0e867e3d26",
+    "final": true,
+    "battedInnings": 2
   },
   {
     "date": "2026-12-26",
