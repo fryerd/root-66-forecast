@@ -61,7 +61,8 @@ export function layout(s: WormSeries, target: number) {
   const pi = passIndex(s, target);
   const shown = pi === -1 ? s.forecast : s.forecast.slice(0, pi + 1);
   const xMax = Math.ceil(Math.max(s.tend.length - 1, s.nowTests + shown.length) / 25) * 25;
-  const top = Math.max(target, ...shown, s.root[s.nowTests]);
+  // Size the axis for the whole forecast, not just up to the passing Test, so the hover dot never leaves the chart.
+  const top = Math.max(target, ...s.forecast, s.root[s.nowTests]);
   const yMax = Math.max(16500, Math.ceil(top / 1000) * 1000 + 500);
   const yTicks: number[] = [];
   for (let v = 4000; v < yMax; v += 4000) yTicks.push(v);

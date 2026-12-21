@@ -50,6 +50,7 @@ describe("worm readout", () => {
     const l = layout(f, rootData.tendulkarRuns);
     expect(l.xMax % 25).toBe(0);
     expect(l.yMax).toBeGreaterThanOrEqual(16500);
+    expect(l.yMax).toBeGreaterThan(Math.max(...f.forecast)); // the hover dot stays on the chart
   });
 });
 
