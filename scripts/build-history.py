@@ -56,7 +56,7 @@ def from_cricsheet(name, team):
     return out
 
 # Cricsheet-sourced players: key -> (Cricsheet name, team)
-PLAYERS = {"root": ("JE Root", "England"), "kohli": ("V Kohli", "India")}
+PLAYERS = {"root": ("JE Root", "England"), "kohli": ("V Kohli", "India"), "brook": ("HC Brook", "England"), "smith": ("SPD Smith", "Australia"), "williamson": ("KS Williamson", "New Zealand")}
 data = {"tendulkar": tend}
 for key, (nm, team) in PLAYERS.items():
     data[key] = from_cricsheet(nm, team)

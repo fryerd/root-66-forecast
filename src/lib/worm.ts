@@ -1,8 +1,21 @@
 // Maths for the worm chart: career runs after each Test, Root v a rival batsman.
 export type Inn = [number, number] | null; // [runs, notOut]; null = did not bat
 // [start date, innings, opponent?, ground?]. Root's entries have one slot per England innings; opponent and ground are Root's only.
-export type HistoryTest = [string, Inn[], string?, string?];
+export type HistoryTest = [string, Inn[], string?, string?, string?]; // 5th = the API match id (live Tests only)
 export type History = { root: HistoryTest[] } & Record<string, HistoryTest[]>;
+
+/** History from Cricsheet plus the Tests the daily job has added since (src/data/live.json). Cricsheet wins if it has caught up. */
+export function withLive(history: History, live: Record<string, unknown>): History {
+  const day = (d: string) => Date.parse(d) / 86400000;
+  const out: History = { ...history };
+  for (const [key, tests] of Object.entries(live)) {
+    if (!Array.isArray(tests) || !out[key]) continue;
+    const have = out[key];
+    const extra = (tests as HistoryTest[]).filter((t) => !have.some((h) => Math.abs(day(h[0]) - day(t[0])) <= 2));
+    out[key] = [...have, ...extra].sort((a, b) => a[0].localeCompare(b[0]));
+  }
+  return out;
+}
 
 export const testRuns = (t: HistoryTest) => t[1].reduce((s, i) => s + (i ? i[0] : 0), 0);
 

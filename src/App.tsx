@@ -6,7 +6,8 @@ import WormPage from "./WormPage";
 import PastPage from "./PastPage";
 import type { RivalKey } from "./lib/rivals";
 import historyData from "./data/history.json";
-import { buildSeries, type History, type HistoryTest } from "./lib/worm";
+import liveData from "./data/live.json";
+import { buildSeries, withLive, type History, type HistoryTest } from "./lib/worm";
 import type { PlayedFixture } from "./lib/past";
 import { makeCard, shareImage } from "./shareCard";
 import { decodeState, encodeState, project, type DialMode, type Fixture, type Row, type View } from "./lib/projection";
@@ -89,7 +90,7 @@ export default function App() {
   const wormSeries = useMemo(
     () =>
       buildSeries(
-        historyData as unknown as History,
+        withLive(historyData as unknown as History, liveData),
         fixtures.filter((f) => f.played).map((f) => f.actualRuns ?? 0),
         p.rows.filter((r) => !r.played).map((r) => r.runs),
         rival,

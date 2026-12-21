@@ -1,6 +1,6 @@
 import { useMemo, useState, type KeyboardEvent, type PointerEvent } from "react";
 import { layout, maxTests, readoutAt, type WormSeries } from "./lib/worm";
-import { rivalName, type RivalKey } from "./lib/rivals";
+import { rivalActive, rivalName, type RivalKey } from "./lib/rivals";
 import RivalPicker from "./RivalPicker";
 
 const W = 358, H = 300, PL = 44, PR = 344, PT = 10, PB = 26;
@@ -139,7 +139,7 @@ export default function WormPage({ series, rival, onRival, perInnings, asOf, onB
         </div>
         <div className="wrow">
           <span className="c">{name}</span>
-          <span>{nf.format(r.rival)}{r.rivalDone ? ` (career end, ${rivalEnd} Tests)` : ""}</span>
+          <span>{nf.format(r.rival)}{r.rivalDone ? ` (${rivalActive(rival) ? "latest Test" : "career end"}, ${rivalEnd} Tests)` : ""}</span>
         </div>
         <div className="wrow">
           <span style={{ color: r.isForecast ? "var(--g)" : "var(--y)" }}>{r.isForecast ? "Root (forecast)" : "Root"}</span>

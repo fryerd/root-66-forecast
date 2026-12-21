@@ -1,8 +1,9 @@
 import { describe, expect, it } from "vitest";
 import history from "../data/history.json";
 import rootData from "../data/root.json";
+import live from "../data/live.json";
 import fixtureData from "../data/fixtures.json";
-import { buildSeries, layout, passIndex, readoutAt, type History } from "./worm";
+import { buildSeries, layout, passIndex, readoutAt, withLive, type History } from "./worm";
 import { decodeState, encodeState } from "./projection";
 
 const H = history as unknown as History;
@@ -39,6 +40,28 @@ describe("rival: Kohli", () => {
     expect(l.xMax).toBeGreaterThanOrEqual(k.nowTests + k.forecast.length);
     expect(readoutAt(k, k.nowTests).rivalDone).toBe(true);
     expect(readoutAt(k, k.nowTests).gap).toBeGreaterThan(0);
+  });
+});
+
+describe("rivals still playing: Brook, Smith, Williamson", () => {
+  const total = (k: string) => H[k].reduce((n, t) => n + t[1].reduce((m, i) => m + (i ? i[0] : 0), 0), 0);
+  it("have the Cricsheet history we checked: Tests and runs", () => {
+    expect([H.brook.length, total("brook")]).toEqual([41, 3610]);
+    expect([H.smith.length, total("smith")]).toEqual([128, 11075]);
+    expect([H.williamson.length, total("williamson")]).toEqual([110, 9515]);
+  });
+  it("add live Tests after the history, once, and let Cricsheet win when it catches up", () => {
+    const joburg: [string, [number, number][], string, string, string] = ["2026-12-17", [[0, 0], [9, 0]], "South Africa", "Johannesburg", "m1"];
+    const merged = withLive(H, { brook: [joburg], skipped: { x: ["y"] } });
+    expect(merged.brook.length).toBe(42);
+    expect(merged.brook[41][3]).toBe("Johannesburg");
+    expect(merged.root).toBe(H.root); // untouched
+    const caughtUp = withLive(merged, { brook: [joburg] });
+    expect(caughtUp.brook.length).toBe(42); // no duplicate
+  });
+  it("the live file in the repo only ever extends a player's history", () => {
+    const m = withLive(H, live);
+    for (const k of ["brook", "smith", "williamson"]) expect(m[k].length).toBeGreaterThanOrEqual(H[k].length);
   });
 });
 
