@@ -1,7 +1,7 @@
 import { useMemo, useState, type KeyboardEvent, type PointerEvent } from "react";
 import { layout, maxTests, readoutAt, type WormSeries } from "./lib/worm";
 
-const W = 358, H = 300, PL = 46, PR = 350, PT = 10, PB = 26;
+const W = 358, H = 300, PL = 44, PR = 344, PT = 10, PB = 26;
 const nf = new Intl.NumberFormat("en-GB");
 const fx = (v: number) => (Math.round(v * 10) / 10).toString();
 
