@@ -1,9 +1,12 @@
-import { useEffect, useMemo, useState } from "react";
+import { useEffect, useMemo, useRef, useState } from "react";
 import rootData from "./data/root.json";
 import fixtureData from "./data/fixtures.json";
 import Slider from "./Slider";
+import WormPage from "./WormPage";
+import historyData from "./data/history.json";
+import { buildSeries, type History } from "./lib/worm";
 import { makeCard, shareImage } from "./shareCard";
-import { decodeState, encodeState, project, type DialMode, type Fixture, type Row } from "./lib/projection";
+import { decodeState, encodeState, project, type DialMode, type Fixture, type Row, type View } from "./lib/projection";
 
 // Default scenario: Root keeps scoring at his current Test average, rounded to a whole run (51 per innings).
 const careerAverage = rootData.careerRuns / (rootData.innings - rootData.notOuts);
@@ -32,18 +35,58 @@ export default function App() {
   const [overrides, setOverrides] = useState<Record<string, number>>(initial.overrides);
   const [editing, setEditing] = useState(Object.keys(initial.overrides).length > 0);
   const [copied, setCopied] = useState(false);
+  const [view, setView] = useState<View>(initial.view);
+  const viewRef = useRef<View>(initial.view);
+  const pushed = useRef(false); // true when the chart page was opened from inside the app (so Back can step back)
   useEffect(() => {
-    const isDefault = dial === DEFAULT_DIAL && mode === DEFAULT_MODE && Object.keys(overrides).length === 0;
-    history.replaceState(
-      null,
-      "",
-      window.location.pathname + (isDefault ? "" : "#" + encodeState(dial, overrides, mode)),
-    );
-  }, [dial, mode, overrides]);
+    const isDefault = dial === DEFAULT_DIAL && mode === DEFAULT_MODE && Object.keys(overrides).length === 0 && view === "main";
+    const url = window.location.pathname + (isDefault ? "" : "#" + encodeState(dial, overrides, mode, view));
+    if (viewRef.current !== view) {
+      history.pushState(null, "", url); // a new page: the browser's Back button returns to the forecast
+      viewRef.current = view;
+    } else {
+      history.replaceState(null, "", url);
+    }
+  }, [dial, mode, overrides, view]);
+  useEffect(() => {
+    const onPop = () => {
+      const v = decodeState(window.location.hash, DEFAULT_DIAL, DEFAULT_MODE).view;
+      viewRef.current = v;
+      pushed.current = v === "worm";
+      setView(v);
+    };
+    window.addEventListener("popstate", onPop);
+    return () => window.removeEventListener("popstate", onPop);
+  }, []);
+  useEffect(() => {
+    window.scrollTo(0, 0);
+  }, [view]);
+  const openWorm = () => {
+    pushed.current = true;
+    setView("worm");
+  };
+  const closeWorm = () => {
+    if (pushed.current) {
+      history.back();
+    } else {
+      viewRef.current = "main"; // opened from a shared link: nothing to step back to, so just swap the page
+      setView("main");
+    }
+  };
 
   const p = useMemo(
     () => project({ careerRuns: rootData.careerRuns, target: rootData.tendulkarRuns, fixtures, dial, overrides }),
     [dial, overrides],
+  );
+
+  const wormSeries = useMemo(
+    () =>
+      buildSeries(
+        historyData as unknown as History,
+        fixtures.filter((f) => f.played).map((f) => f.actualRuns ?? 0),
+        p.rows.filter((r) => !r.played).map((r) => r.runs),
+      ),
+    [p],
   );
 
   // Display numbers count upcoming Tests from now (played Tests get a tick), so the header,
@@ -144,6 +187,18 @@ export default function App() {
     return <span className={row.overridden[k] ? "ovr-text" : ""}>{val}</span>;
   };
 
+  if (view === "worm") {
+    return (
+      <WormPage
+        series={wormSeries}
+        target={rootData.tendulkarRuns}
+        perInnings={Math.round(dial / 2)}
+        asOf={`${asOfTime} ${asOfDay}`}
+        onBack={closeWorm}
+      />
+    );
+  }
+
   return (
     <main className="wrap">
       <div className="col">
@@ -155,6 +210,15 @@ export default function App() {
       <header className="titlebar">
         <h1>Root v Tendulkar</h1>
       </header>
+      <a
+        className="statslink"
+        href={"#" + encodeState(dial, overrides, mode, "worm")}
+        onClick={(e) => {
+          e.preventDefault();
+          openWorm();
+        }}
+        aria-label="Open the Root v Tendulkar career chart"
+      >
       <div className="progress">
         <div className="bar" role="progressbar" aria-label="Progress to Tendulkar's total" aria-valuenow={Math.round(pct)} aria-valuemin={0} aria-valuemax={100}>
           <div style={{ width: pct + "%" }} />
@@ -181,6 +245,7 @@ export default function App() {
           </div>
         </dl>
       </section>
+      </a>
 
       <section className="block" aria-live="polite">
         <div className="g">{passRow ? `Passes Tendulkar in ${p.testsToGo} ${p.testsToGo === 1 ? "Test" : "Tests"}` : `Not within ${p.rows.length} Tests`}</div>

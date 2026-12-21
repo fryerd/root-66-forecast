@@ -105,17 +105,19 @@ export function project(opts: {
   };
 }
 
-/** Share-link encoding: #r=136&m=i&o=3.1:75,3.2:20 (r = runs per Test, m = dial mode: i or t) */
-export function encodeState(dial: number, overrides: Overrides, mode: DialMode = "test"): string {
+export type View = "main" | "worm";
+
+/** Share-link encoding: #r=136&m=i&o=3.1:75,3.2:20&v=w (r = runs per Test, m = dial mode: i or t, v=w = chart page) */
+export function encodeState(dial: number, overrides: Overrides, mode: DialMode = "test", view: View = "main"): string {
   const o = Object.entries(overrides).map(([k, v]) => `${k}:${v}`).join(",");
-  return `r=${dial}&m=${mode === "innings" ? "i" : "t"}${o ? `&o=${o}` : ""}`;
+  return `r=${dial}&m=${mode === "innings" ? "i" : "t"}${o ? `&o=${o}` : ""}${view === "worm" ? "&v=w" : ""}`;
 }
 
 export function decodeState(
   hash: string,
   defaultDial: number,
   defaultMode: DialMode = "test",
-): { dial: number; overrides: Overrides; mode: DialMode } {
+): { dial: number; overrides: Overrides; mode: DialMode; view: View } {
   const p = new URLSearchParams(hash.replace(/^#/, ""));
   const rRaw = p.get("r");
   const r = rRaw === null || rRaw === "" ? NaN : Number(rRaw);
@@ -129,5 +131,6 @@ export function decodeState(
     if (/^[1-9]\d*\.[12]$/.test(k ?? "") && v !== undefined && Number.isFinite(val) && val >= 0 && val <= 400)
       overrides[k] = val;
   }
-  return { dial, overrides, mode };
+  const view: View = p.get("v") === "w" ? "worm" : "main";
+  return { dial, overrides, mode, view };
 }

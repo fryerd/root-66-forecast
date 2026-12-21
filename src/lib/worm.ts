@@ -1,0 +1,69 @@
+// Maths for the worm chart: career runs after each Test, Root v Tendulkar.
+export type HistoryTest = [string, [number, number][]]; // [start date, [[runs, notOut], ...] for innings batted]
+export interface History {
+  tendulkar: HistoryTest[];
+  root: HistoryTest[];
+}
+
+export const testRuns = (t: HistoryTest) => t[1].reduce((s, i) => s + i[0], 0);
+
+/** Running total; index n = runs after n Tests (index 0 = 0). */
+export function cumulative(runsPerTest: number[], start = 0): number[] {
+  const out = [start];
+  for (const r of runsPerTest) out.push(out[out.length - 1] + r);
+  return out;
+}
+
+export interface WormSeries {
+  tend: number[]; // tend[n] = Tendulkar's runs after n Tests (n = 0..his last Test)
+  root: number[]; // root[n] = Root's runs after n Tests played (n = 0..nowTests)
+  nowTests: number; // Tests Root has played
+  forecast: number[]; // forecast[k] = Root's runs after Test nowTests + 1 + k
+}
+
+/** playedRuns: runs in each Test played since the history ended; forecastRuns: runs per upcoming Test. */
+export function buildSeries(history: History, playedRuns: number[], forecastRuns: number[]): WormSeries {
+  const tend = cumulative(history.tendulkar.map(testRuns));
+  const root = cumulative([...history.root.map(testRuns), ...playedRuns]);
+  const nowTests = root.length - 1;
+  const forecast = cumulative(forecastRuns, root[nowTests]).slice(1);
+  return { tend, root, nowTests, forecast };
+}
+
+export interface Readout {
+  n: number; // Tests played
+  tendulkar: number;
+  tendulkarDone: boolean; // Tendulkar's career has ended by this point
+  root: number;
+  isForecast: boolean;
+  gap: number; // Root minus Tendulkar (negative = Root behind)
+}
+
+export function maxTests(s: WormSeries): number {
+  return s.nowTests + s.forecast.length;
+}
+
+export function readoutAt(s: WormSeries, n: number): Readout {
+  const at = Math.max(1, Math.min(maxTests(s), Math.round(n)));
+  const lastT = s.tend.length - 1;
+  const tendulkar = s.tend[Math.min(at, lastT)];
+  const isForecast = at > s.nowTests;
+  const root = isForecast ? s.forecast[at - s.nowTests - 1] : s.root[at];
+  return { n: at, tendulkar, tendulkarDone: at > lastT, root, isForecast, gap: root - tendulkar };
+}
+
+/** Index into s.forecast of the first Test that takes Root past the target, or -1. */
+export function passIndex(s: WormSeries, target: number): number {
+  return s.forecast.findIndex((v) => v > target);
+}
+
+export function layout(s: WormSeries, target: number) {
+  const pi = passIndex(s, target);
+  const shown = pi === -1 ? s.forecast : s.forecast.slice(0, pi + 1);
+  const xMax = Math.ceil(Math.max(s.tend.length - 1, s.nowTests + shown.length) / 25) * 25;
+  const top = Math.max(target, ...shown, s.root[s.nowTests]);
+  const yMax = Math.max(16500, Math.ceil(top / 1000) * 1000 + 500);
+  const yTicks: number[] = [];
+  for (let v = 4000; v < yMax; v += 4000) yTicks.push(v);
+  return { xMax, yMax, yTicks, shown };
+}
