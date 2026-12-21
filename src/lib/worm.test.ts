@@ -11,8 +11,8 @@ const played = (fixtureData as { played?: boolean; actualRuns?: number }[]).filt
 describe("worm data", () => {
   it("Tendulkar's history is his real career", () => {
     const s = buildSeries(H, played, []);
-    expect(s.tend.length - 1).toBe(200); // Tests
-    expect(s.tend[200]).toBe(rootData.tendulkarRuns);
+    expect(s.rival.length - 1).toBe(200); // Tests
+    expect(s.rival[200]).toBe(rootData.tendulkarRuns);
     expect(H.tendulkar.flatMap((t) => t[1]).filter(Boolean).length).toBe(329); // innings
   });
   it("Root's history plus played fixtures equals the site's career totals", () => {
@@ -20,6 +20,25 @@ describe("worm data", () => {
     expect(s.root[s.nowTests]).toBe(rootData.careerRuns);
     const innings = H.root.flatMap((t) => t[1]).filter(Boolean).length + fixtureData.filter((f) => f.played).reduce((n, f) => n + ((f as { battedInnings?: number }).battedInnings ?? 2), 0);
     expect(innings).toBe(rootData.innings);
+  });
+});
+
+describe("rival: Kohli", () => {
+  const k = buildSeries(H, played, Array(20).fill(102), "kohli");
+  it("is his real career: 123 Tests, 210 innings, 9,230 runs, average 46.85", () => {
+    expect(k.rival.length - 1).toBe(123);
+    expect(k.rival[123]).toBe(9230);
+    const inns = H.kohli.flatMap((t) => t[1]).filter((i): i is [number, number] => !!i);
+    expect(inns.length).toBe(210);
+    const notOut = inns.filter((i) => i[1] === 1).length;
+    expect(Math.round((9230 / (inns.length - notOut)) * 100) / 100).toBe(46.85);
+  });
+  it("Root is already past him, so the whole forecast is drawn and the chart still fits", () => {
+    const l = layout(k, 9230);
+    expect(l.shown.length).toBe(k.forecast.length);
+    expect(l.xMax).toBeGreaterThanOrEqual(k.nowTests + k.forecast.length);
+    expect(readoutAt(k, k.nowTests).rivalDone).toBe(true);
+    expect(readoutAt(k, k.nowTests).gap).toBeGreaterThan(0);
   });
 });
 
@@ -39,8 +58,8 @@ describe("worm readout", () => {
     expect(readoutAt(s, 9999).n).toBe(s.nowTests + 3);
     const big = buildSeries(H, played, Array(60).fill(100));
     const past = readoutAt(big, 230);
-    expect(past.tendulkarDone).toBe(true);
-    expect(past.tendulkar).toBe(rootData.tendulkarRuns);
+    expect(past.rivalDone).toBe(true);
+    expect(past.rival).toBe(rootData.tendulkarRuns);
   });
   it("finds the passing Test and sizes the chart", () => {
     const f = buildSeries(H, played, Array(20).fill(102));
@@ -60,5 +79,10 @@ describe("chart page in the link", () => {
     expect(decodeState("#" + encodeState(102, {}, "innings"), 102, "innings").view).toBe("main");
     expect(decodeState("", 102, "innings").view).toBe("main");
     expect(decodeState("#" + encodeState(102, {}, "innings", "past"), 102, "innings").view).toBe("past");
+  });
+  it("round-trips the batsman, leaving Tendulkar out of the link and ignoring unknown names", () => {
+    expect(encodeState(102, {}, "innings", "worm")).not.toContain("x=");
+    expect(decodeState("#" + encodeState(102, {}, "innings", "worm", "kohli"), 102, "innings").rival).toBe("kohli");
+    expect(decodeState("#r=102&x=nobody", 102, "innings").rival).toBe("tendulkar");
   });
 });

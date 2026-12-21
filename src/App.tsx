@@ -4,6 +4,7 @@ import fixtureData from "./data/fixtures.json";
 import Slider from "./Slider";
 import WormPage from "./WormPage";
 import PastPage from "./PastPage";
+import type { RivalKey } from "./lib/rivals";
 import historyData from "./data/history.json";
 import { buildSeries, type History, type HistoryTest } from "./lib/worm";
 import type { PlayedFixture } from "./lib/past";
@@ -38,21 +39,24 @@ export default function App() {
   const [editing, setEditing] = useState(Object.keys(initial.overrides).length > 0);
   const [copied, setCopied] = useState(false);
   const [view, setView] = useState<View>(initial.view);
+  const [rival, setRival] = useState<RivalKey>(initial.rival);
   const viewRef = useRef<View>(initial.view);
   const pushed = useRef(false); // true when the chart page was opened from inside the app (so Back can step back)
   useEffect(() => {
     const isDefault = dial === DEFAULT_DIAL && mode === DEFAULT_MODE && Object.keys(overrides).length === 0 && view === "main";
-    const url = window.location.pathname + (isDefault ? "" : "#" + encodeState(dial, overrides, mode, view));
+    const url = window.location.pathname + (isDefault ? "" : "#" + encodeState(dial, overrides, mode, view, rival));
     if (viewRef.current !== view) {
       history.pushState(null, "", url); // a new page: the browser's Back button returns to the forecast
       viewRef.current = view;
     } else {
       history.replaceState(null, "", url);
     }
-  }, [dial, mode, overrides, view]);
+  }, [dial, mode, overrides, view, rival]);
   useEffect(() => {
     const onPop = () => {
-      const v = decodeState(window.location.hash, DEFAULT_DIAL, DEFAULT_MODE).view;
+      const st = decodeState(window.location.hash, DEFAULT_DIAL, DEFAULT_MODE);
+      const v = st.view;
+      setRival(st.rival);
       viewRef.current = v;
       pushed.current = v !== "main";
       setView(v);
@@ -88,8 +92,9 @@ export default function App() {
         historyData as unknown as History,
         fixtures.filter((f) => f.played).map((f) => f.actualRuns ?? 0),
         p.rows.filter((r) => !r.played).map((r) => r.runs),
+        rival,
       ),
-    [p],
+    [p, rival],
   );
 
   // Display numbers count upcoming Tests from now (played Tests get a tick), so the header,
@@ -206,7 +211,8 @@ export default function App() {
     return (
       <WormPage
         series={wormSeries}
-        target={rootData.tendulkarRuns}
+        rival={rival}
+        onRival={setRival}
         perInnings={Math.round(dial / 2)}
         asOf={`${asOfTime} ${asOfDay}`}
         onBack={closeWorm}
@@ -227,7 +233,7 @@ export default function App() {
       </header>
       <a
         className="statslink"
-        href={"#" + encodeState(dial, overrides, mode, "worm")}
+        href={"#" + encodeState(dial, overrides, mode, "worm", rival)}
         onClick={(e) => {
           e.preventDefault();
           openWorm();

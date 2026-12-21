@@ -1,11 +1,8 @@
-// Maths for the worm chart: career runs after each Test, Root v Tendulkar.
+// Maths for the worm chart: career runs after each Test, Root v a rival batsman.
 export type Inn = [number, number] | null; // [runs, notOut]; null = did not bat
 // [start date, innings, opponent?, ground?]. Root's entries have one slot per England innings; opponent and ground are Root's only.
 export type HistoryTest = [string, Inn[], string?, string?];
-export interface History {
-  tendulkar: HistoryTest[];
-  root: HistoryTest[];
-}
+export type History = { root: HistoryTest[] } & Record<string, HistoryTest[]>;
 
 export const testRuns = (t: HistoryTest) => t[1].reduce((s, i) => s + (i ? i[0] : 0), 0);
 
@@ -17,28 +14,28 @@ export function cumulative(runsPerTest: number[], start = 0): number[] {
 }
 
 export interface WormSeries {
-  tend: number[]; // tend[n] = Tendulkar's runs after n Tests (n = 0..his last Test)
+  rival: number[]; // rival[n] = the rival's runs after n Tests (n = 0..his last Test)
   root: number[]; // root[n] = Root's runs after n Tests played (n = 0..nowTests)
   nowTests: number; // Tests Root has played
   forecast: number[]; // forecast[k] = Root's runs after Test nowTests + 1 + k
 }
 
 /** playedRuns: runs in each Test played since the history ended; forecastRuns: runs per upcoming Test. */
-export function buildSeries(history: History, playedRuns: number[], forecastRuns: number[]): WormSeries {
-  const tend = cumulative(history.tendulkar.map(testRuns));
+export function buildSeries(history: History, playedRuns: number[], forecastRuns: number[], rivalKey = "tendulkar"): WormSeries {
+  const rival = cumulative(history[rivalKey].map(testRuns));
   const root = cumulative([...history.root.map(testRuns), ...playedRuns]);
   const nowTests = root.length - 1;
   const forecast = cumulative(forecastRuns, root[nowTests]).slice(1);
-  return { tend, root, nowTests, forecast };
+  return { rival, root, nowTests, forecast };
 }
 
 export interface Readout {
   n: number; // Tests played
-  tendulkar: number;
-  tendulkarDone: boolean; // Tendulkar's career has ended by this point
+  rival: number;
+  rivalDone: boolean; // the rival's career has ended by this point
   root: number;
   isForecast: boolean;
-  gap: number; // Root minus Tendulkar (negative = Root behind)
+  gap: number; // Root minus the rival (negative = Root behind)
 }
 
 export function maxTests(s: WormSeries): number {
@@ -47,11 +44,11 @@ export function maxTests(s: WormSeries): number {
 
 export function readoutAt(s: WormSeries, n: number): Readout {
   const at = Math.max(1, Math.min(maxTests(s), Math.round(n)));
-  const lastT = s.tend.length - 1;
-  const tendulkar = s.tend[Math.min(at, lastT)];
+  const lastR = s.rival.length - 1;
+  const rival = s.rival[Math.min(at, lastR)];
   const isForecast = at > s.nowTests;
   const root = isForecast ? s.forecast[at - s.nowTests - 1] : s.root[at];
-  return { n: at, tendulkar, tendulkarDone: at > lastT, root, isForecast, gap: root - tendulkar };
+  return { n: at, rival, rivalDone: at > lastR, root, isForecast, gap: root - rival };
 }
 
 /** Index into s.forecast of the first Test that takes Root past the target, or -1. */
@@ -60,9 +57,10 @@ export function passIndex(s: WormSeries, target: number): number {
 }
 
 export function layout(s: WormSeries, target: number) {
-  const pi = passIndex(s, target);
+  // Already past the rival: nothing to cross, so draw the whole forecast.
+  const pi = s.root[s.nowTests] > target ? -1 : passIndex(s, target);
   const shown = pi === -1 ? s.forecast : s.forecast.slice(0, pi + 1);
-  const xMax = Math.ceil(Math.max(s.tend.length - 1, s.nowTests + shown.length) / 25) * 25;
+  const xMax = Math.ceil(Math.max(s.rival.length - 1, s.nowTests + shown.length) / 25) * 25;
   // Size the axis for the whole forecast, not just up to the passing Test, so the hover dot never leaves the chart.
   const top = Math.max(target, ...s.forecast, s.root[s.nowTests]);
   const yMax = Math.max(16500, Math.ceil(top / 1000) * 1000 + 500);

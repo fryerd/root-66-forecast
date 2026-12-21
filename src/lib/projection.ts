@@ -105,19 +105,21 @@ export function project(opts: {
   };
 }
 
+import { DEFAULT_RIVAL, isRival, type RivalKey } from "./rivals";
+
 export type View = "main" | "worm" | "past";
 
-/** Share-link encoding: #r=136&m=i&o=3.1:75,3.2:20&v=w (r = runs per Test, m = dial mode: i or t, v=w = chart page, v=p = past fixtures) */
-export function encodeState(dial: number, overrides: Overrides, mode: DialMode = "test", view: View = "main"): string {
+/** Share-link encoding: #r=136&m=i&o=3.1:75,3.2:20&v=w (r = runs per Test, m = dial mode: i or t, v=w = chart page, v=p = past fixtures, x=kohli = the batsman on the chart; left out for Tendulkar) */
+export function encodeState(dial: number, overrides: Overrides, mode: DialMode = "test", view: View = "main", rival: RivalKey = DEFAULT_RIVAL): string {
   const o = Object.entries(overrides).map(([k, v]) => `${k}:${v}`).join(",");
-  return `r=${dial}&m=${mode === "innings" ? "i" : "t"}${o ? `&o=${o}` : ""}${view === "worm" ? "&v=w" : view === "past" ? "&v=p" : ""}`;
+  return `r=${dial}&m=${mode === "innings" ? "i" : "t"}${o ? `&o=${o}` : ""}${view === "worm" ? "&v=w" : view === "past" ? "&v=p" : ""}${rival === DEFAULT_RIVAL ? "" : `&x=${rival}`}`;
 }
 
 export function decodeState(
   hash: string,
   defaultDial: number,
   defaultMode: DialMode = "test",
-): { dial: number; overrides: Overrides; mode: DialMode; view: View } {
+): { dial: number; overrides: Overrides; mode: DialMode; view: View; rival: RivalKey } {
   const p = new URLSearchParams(hash.replace(/^#/, ""));
   const rRaw = p.get("r");
   const r = rRaw === null || rRaw === "" ? NaN : Number(rRaw);
@@ -133,5 +135,6 @@ export function decodeState(
   }
   const v = p.get("v");
   const view: View = v === "w" ? "worm" : v === "p" ? "past" : "main";
-  return { dial, overrides, mode, view };
+  const x = p.get("x");
+  return { dial, overrides, mode, view, rival: isRival(x) ? x : DEFAULT_RIVAL };
 }

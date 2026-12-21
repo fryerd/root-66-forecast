@@ -1,0 +1,25 @@
+import { describe, expect, it } from "vitest";
+import { renderToString } from "react-dom/server";
+import WormPage from "./WormPage";
+import history from "./data/history.json";
+import fixtureData from "./data/fixtures.json";
+import { buildSeries, type History } from "./lib/worm";
+import { RIVALS } from "./lib/rivals";
+
+const played = (fixtureData as { played?: boolean; actualRuns?: number }[]).filter((f) => f.played).map((f) => f.actualRuns ?? 0);
+const text = (html: string) => html.replace(/<[^>]+>/g, " ").replace(/\s+/g, " ");
+
+describe("WormPage", () => {
+  for (const r of RIVALS) {
+    it(`draws Root v ${r.name} with the right name, a picker and no NaN`, () => {
+      const series = buildSeries(history as unknown as History, played, Array(16).fill(102), r.key);
+      const html = renderToString(<WormPage series={series} rival={r.key} onRival={() => {}} perInnings={51} asOf="13:44 Mon 21 Dec" onBack={() => {}} />);
+      const t = text(html);
+      expect(t).toContain(`Root v ${r.name}`);
+      expect(t).toContain("Root Avg ~51");
+      expect(html).not.toContain("NaN");
+      expect((html.match(/aria-pressed="true"/g) ?? []).length).toBe(1);
+      expect((html.match(/<polyline/g) ?? []).length).toBe(3);
+    });
+  }
+});
