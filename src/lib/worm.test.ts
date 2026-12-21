@@ -13,12 +13,12 @@ describe("worm data", () => {
     const s = buildSeries(H, played, []);
     expect(s.tend.length - 1).toBe(200); // Tests
     expect(s.tend[200]).toBe(rootData.tendulkarRuns);
-    expect(H.tendulkar.flatMap((t) => t[1]).length).toBe(329); // innings
+    expect(H.tendulkar.flatMap((t) => t[1]).filter(Boolean).length).toBe(329); // innings
   });
   it("Root's history plus played fixtures equals the site's career totals", () => {
     const s = buildSeries(H, played, []);
     expect(s.root[s.nowTests]).toBe(rootData.careerRuns);
-    const innings = H.root.flatMap((t) => t[1]).length + fixtureData.filter((f) => f.played).reduce((n, f) => n + ((f as { battedInnings?: number }).battedInnings ?? 2), 0);
+    const innings = H.root.flatMap((t) => t[1]).filter(Boolean).length + fixtureData.filter((f) => f.played).reduce((n, f) => n + ((f as { battedInnings?: number }).battedInnings ?? 2), 0);
     expect(innings).toBe(rootData.innings);
   });
 });
@@ -59,5 +59,6 @@ describe("chart page in the link", () => {
     expect(decodeState("#" + encodeState(102, {}, "innings", "worm"), 102, "innings").view).toBe("worm");
     expect(decodeState("#" + encodeState(102, {}, "innings"), 102, "innings").view).toBe("main");
     expect(decodeState("", 102, "innings").view).toBe("main");
+    expect(decodeState("#" + encodeState(102, {}, "innings", "past"), 102, "innings").view).toBe("past");
   });
 });

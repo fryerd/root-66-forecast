@@ -1,10 +1,12 @@
-import { useEffect, useMemo, useRef, useState } from "react";
+import { useEffect, useMemo, useRef, useState, type KeyboardEvent } from "react";
 import rootData from "./data/root.json";
 import fixtureData from "./data/fixtures.json";
 import Slider from "./Slider";
 import WormPage from "./WormPage";
+import PastPage from "./PastPage";
 import historyData from "./data/history.json";
-import { buildSeries, type History } from "./lib/worm";
+import { buildSeries, type History, type HistoryTest } from "./lib/worm";
+import type { PlayedFixture } from "./lib/past";
 import { makeCard, shareImage } from "./shareCard";
 import { decodeState, encodeState, project, type DialMode, type Fixture, type Row, type View } from "./lib/projection";
 
@@ -52,7 +54,7 @@ export default function App() {
     const onPop = () => {
       const v = decodeState(window.location.hash, DEFAULT_DIAL, DEFAULT_MODE).view;
       viewRef.current = v;
-      pushed.current = v === "worm";
+      pushed.current = v !== "main";
       setView(v);
     };
     window.addEventListener("popstate", onPop);
@@ -61,10 +63,11 @@ export default function App() {
   useEffect(() => {
     window.scrollTo(0, 0);
   }, [view]);
-  const openWorm = () => {
+  const openPage = (v: View) => {
     pushed.current = true;
-    setView("worm");
+    setView(v);
   };
+  const openWorm = () => openPage("worm");
   const closeWorm = () => {
     if (pushed.current) {
       history.back();
@@ -186,6 +189,18 @@ export default function App() {
       );
     return <span className={row.overridden[k] ? "ovr-text" : ""}>{val}</span>;
   };
+
+  if (view === "past") {
+    return (
+      <PastPage
+        root={historyData.root as unknown as HistoryTest[]}
+        fixtures={fixtures.filter((f) => f.played) as unknown as PlayedFixture[]}
+        target={rootData.tendulkarRuns}
+        asOf={`${asOfTime} ${asOfDay}`}
+        onBack={closeWorm}
+      />
+    );
+  }
 
   if (view === "worm") {
     return (
@@ -332,7 +347,14 @@ export default function App() {
             <div className="after">Total</div>
           </div>
           {p.rows.map((row, i) => (
-            <div key={row.n} className={`row${row.passes ? " pass" : ""}${row.played ? " done" : ""}`} role="row">
+            <div
+              key={row.n}
+              className={`row${row.passes ? " pass" : ""}${row.played ? " done link" : ""}`}
+              role="row"
+              {...(row.played
+                ? { tabIndex: 0, onClick: () => openPage("past"), onKeyDown: (e: KeyboardEvent) => { if (e.key === "Enter" || e.key === " ") { e.preventDefault(); openPage("past"); } } }
+                : {})}
+            >
               <div className="num">{row.played ? "✓" : dispN[i]}</div>
               <div className="what">
                 <strong>{row.fixture ? row.fixture.opponent : "Not yet announced"}</strong>

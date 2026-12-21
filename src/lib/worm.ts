@@ -1,11 +1,13 @@
 // Maths for the worm chart: career runs after each Test, Root v Tendulkar.
-export type HistoryTest = [string, [number, number][]]; // [start date, [[runs, notOut], ...] for innings batted]
+export type Inn = [number, number] | null; // [runs, notOut]; null = did not bat
+// [start date, innings, opponent?, ground?]. Root's entries have one slot per England innings; opponent and ground are Root's only.
+export type HistoryTest = [string, Inn[], string?, string?];
 export interface History {
   tendulkar: HistoryTest[];
   root: HistoryTest[];
 }
 
-export const testRuns = (t: HistoryTest) => t[1].reduce((s, i) => s + i[0], 0);
+export const testRuns = (t: HistoryTest) => t[1].reduce((s, i) => s + (i ? i[0] : 0), 0);
 
 /** Running total; index n = runs after n Tests (index 0 = 0). */
 export function cumulative(runsPerTest: number[], start = 0): number[] {

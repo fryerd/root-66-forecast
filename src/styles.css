@@ -92,3 +92,14 @@ input[type=number]::-webkit-inner-spin-button, input[type=number]::-webkit-outer
 .wrow { display: flex; justify-content: space-between; }
 .nowkey { height: 30px; padding: 0 12px; background: var(--y); border: 0; color: #000; font: inherit; font-size: 18px; text-transform: uppercase; cursor: pointer; }
 .bigback { display: block; width: 100%; background: var(--y); color: #000; border: 0; padding: 14px 6px; font: inherit; font-size: 28px; line-height: 1; text-transform: uppercase; cursor: pointer; margin-top: 6px; }
+
+/* Past fixtures page */
+.past .row { grid-template-columns: 30px minmax(0, 1fr) 46px 46px 76px; }
+.past .row small { text-align: inherit; }
+.pastnav { display: flex; align-items: center; justify-content: space-between; font-size: 16px; letter-spacing: .08em; text-transform: uppercase; }
+.pastkey { font: inherit; font-size: 16px; text-transform: uppercase; letter-spacing: .08em; height: 36px; padding: 0 12px; background: #000; color: var(--g); border: 2px solid var(--g); border-radius: 0; cursor: pointer; }
+.pastkey:disabled { opacity: .35; cursor: default; }
+.row .rowlink { display: contents; }
+a.rowlink { color: inherit; text-decoration: none; }
+.row.done.link { cursor: pointer; }
+.row.done.link:hover .what strong { text-decoration: underline; }

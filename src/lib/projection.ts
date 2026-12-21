@@ -105,12 +105,12 @@ export function project(opts: {
   };
 }
 
-export type View = "main" | "worm";
+export type View = "main" | "worm" | "past";
 
-/** Share-link encoding: #r=136&m=i&o=3.1:75,3.2:20&v=w (r = runs per Test, m = dial mode: i or t, v=w = chart page) */
+/** Share-link encoding: #r=136&m=i&o=3.1:75,3.2:20&v=w (r = runs per Test, m = dial mode: i or t, v=w = chart page, v=p = past fixtures) */
 export function encodeState(dial: number, overrides: Overrides, mode: DialMode = "test", view: View = "main"): string {
   const o = Object.entries(overrides).map(([k, v]) => `${k}:${v}`).join(",");
-  return `r=${dial}&m=${mode === "innings" ? "i" : "t"}${o ? `&o=${o}` : ""}${view === "worm" ? "&v=w" : ""}`;
+  return `r=${dial}&m=${mode === "innings" ? "i" : "t"}${o ? `&o=${o}` : ""}${view === "worm" ? "&v=w" : view === "past" ? "&v=p" : ""}`;
 }
 
 export function decodeState(
@@ -131,6 +131,7 @@ export function decodeState(
     if (/^[1-9]\d*\.[12]$/.test(k ?? "") && v !== undefined && Number.isFinite(val) && val >= 0 && val <= 400)
       overrides[k] = val;
   }
-  const view: View = p.get("v") === "w" ? "worm" : "main";
+  const v = p.get("v");
+  const view: View = v === "w" ? "worm" : v === "p" ? "past" : "main";
   return { dial, overrides, mode, view };
 }
