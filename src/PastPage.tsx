@@ -32,7 +32,7 @@ export default function PastPage({ root, fixtures, target, asOf, onBack }: Props
             <path d="M26 12H4M12 3L3 12l9 9" fill="none" stroke="currentColor" strokeWidth="3" strokeLinecap="square" />
           </svg>
         </button>
-        <h1>Root v Tendulkar</h1>
+        <h1>Root past innings</h1>
       </header>
 
       <div className="pastnav">
