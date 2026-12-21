@@ -148,17 +148,8 @@ export default function App() {
     <main className="wrap">
       <div className="col">
       <div className="topline">
-        <span>
-          {p.passIndex === -1 ? (
-            <>Not in sight</>
-          ) : (
-            <>
-              <span className="y">{p.testsToGo}</span> {p.testsToGo === 1 ? "Test" : "Tests"} to go
-            </>
-          )}
-        </span>
         <span className="y">
-          As of {asOfTime} {asOfDay}
+          Data as of {asOfTime} {asOfDay}
         </span>
       </div>
       <header className="titlebar">
