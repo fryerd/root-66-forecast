@@ -1,5 +1,17 @@
 # When will Joe Root pass Sachin?
 
+## A note from the author
+
+"Root 66 Forecast" is a silly tool I made whilst watching England v South Africa. I keep wanting to know when Joe Root is likely to pass Tendulkar's record of Test match runs, which depends on the fixtures coming up and Root's form. It's just a simple slider with a teletext / Ceefax UI. The slider changes what you think Joe Root's average will be in his upcoming Tests, and it shows you which game he'd be likely to pass Tendulkar in, if he averaged that.
+
+When I made this, some of England's fixtures hadn't been announced, but in theory it should update automatically when they are. E.g. after the Ashes series, there's likely a 5-match series in India, which is where he's currently likely to break the record. There are also a couple of hidden Easter eggs if you click around.
+
+Go well!
+
+---
+
+*Everything else below is written by an AI agent.*
+
 A free tool to forecast when Root will overtake Sachin Tendulkar as Test cricket's leading run-scorer. At Root's current average of ~51, it will take him about 30 innings to go past Tendulkar. But if he has a productive 2027, where might he pass the world record?
 
 ## 👉 [**Try it live: fryerd.github.io/root-66-forecast**](https://fryerd.github.io/root-66-forecast/)
