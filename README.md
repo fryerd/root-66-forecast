@@ -12,12 +12,14 @@ A small, mobile-first forecast toy. Root needs 1,477 more Test runs to pass Sach
 - Tap Edit to override individual innings.
 - Share a forecast by copying the link. It holds your slider and edits.
 - Styled as an old teletext page.
+- Tap the progress bar and stats to open the **career chart**: Root's runs against another batsman's, Test by Test. Hover or tap any point to compare them. Tap the batsman's name in the title to switch between Tendulkar, Kohli, Smith, Williamson and Brook. Past Test numbers are actual; future ones are Root's forecast.
+- Tap a completed Test to see Root's **past innings**, 10 Tests a page, back to his debut.
 
 ## Tech stack
 
 - **App:** Vite, React 18 and TypeScript. It's a static site with no backend.
-- **Tests:** Vitest, covering the projection maths.
-- **Data:** CricketData.org API, called only by a scheduled job.
+- **Tests:** Vitest, covering the projection maths, the chart maths, the data merge, the scorecard reader and a render check of each page.
+- **Data:** CricketData.org API, called only by a scheduled job, plus Cricsheet for career history (see below).
 - **Automation:** a GitHub Actions workflow runs daily (05:23 UTC) and on every push. It refreshes the stats with `scripts/update-data.mjs`, commits any changes, then tests, builds and deploys.
 - **Hosting:** GitHub Pages. There are no servers and no recurring costs.
 
@@ -31,4 +33,17 @@ npm run dev     # http://localhost:5173
 npm test
 ```
 
-Stats live in `src/data/` (`root.json` and `fixtures.json`).
+## Where the data comes from
+
+All data is in `src/data/`.
+
+| File | What | Kept up to date by |
+|---|---|---|
+| `root.json`, `fixtures.json` | Root's career totals and England's Test fixtures and scores | the daily job |
+| `history.json` | Every Test of each batsman's career up to a cut-off, one entry per Test | `scripts/build-history.py`, run by hand |
+| `live.json` | Brook's, Smith's and Williamson's Tests since the history ends | the daily job |
+
+- **History.** Tendulkar's comes from a per-innings CSV (it pre-dates Cricsheet). Everyone else is built from [Cricsheet](https://cricsheet.org/downloads/) ball-by-ball Tests, which covers Dec 2001 onward. Run `python3 -I scripts/build-history.py <tendulkar_csv> <cricsheet_tests_dir>`.
+- **Check new players' totals** against their known career (Tests, runs, innings, not outs) before adding them. Cricsheet can be missing Tests: it has 101 of Pietersen's 104, so he was left out.
+- **Live catch-up.** The daily job reads finished scorecards for the players still playing and adds their new Tests to `live.json`. The app merges it with `history.json`, and if Cricsheet later has the same Test, Cricsheet wins. It stops quietly if the API's daily limit is hit, so Root's results never depend on it.
+- **Add a batsman.** Add them to `PLAYERS` in `scripts/build-history.py` and to `RIVALS` in `src/lib/rivals.ts`. If they are still playing, also add them to `TRACKED` in `scripts/live-innings.mjs`.
