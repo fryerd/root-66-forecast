@@ -9,7 +9,6 @@ import historyData from "./data/history.json";
 import liveData from "./data/live.json";
 import { buildSeries, withLive, type History, type HistoryTest } from "./lib/worm";
 import type { PlayedFixture } from "./lib/past";
-import { makeCard, shareImage } from "./shareCard";
 import { decodeState, encodeState, project, type DialMode, type Fixture, type Row, type View } from "./lib/projection";
 
 // Default scenario: Root keeps scoring at his current Test average, rounded to a whole run (51 per innings).
@@ -24,8 +23,6 @@ const asOf = new Date(rootData.asOf);
 const asOfTime = asOf.toLocaleTimeString("en-GB", { hour: "2-digit", minute: "2-digit" });
 const asOfDay = asOf.toLocaleDateString("en-GB", { weekday: "short", day: "numeric", month: "short" }).replace(",", "");
 const average = careerAverage.toFixed(2);
-// Image sharing is built but switched off while we work on it.
-const SHOW_SHARE_IMAGE = false;
 
 const RANGE = {
   test: { min: 5, max: 200, step: 5, label: "Expected runs per Test" },
@@ -145,35 +142,6 @@ export default function App() {
     } catch {
       /* clipboard unavailable: URL bar already holds the link */
     }
-  };
-
-  const [imgBusy, setImgBusy] = useState<"idle" | "busy" | "saved">("idle");
-  const shareCard = async () => {
-    if (!passRow) return;
-    setImgBusy("busy");
-    try {
-      const blob = await makeCard({
-        passLabel: `Passes Tendulkar in ${p.testsToGo} Tests`,
-        headline: passFixture?.venue ?? `In ${inningsToGo} ${inningsToGo === 1 ? "inning" : "innings"}`,
-        whenLine: passFixture
-          ? `${fmtDate(passFixture.date)} ${passFixture.date.slice(0, 4)} v ${passFixture.opponent}${passFixture.note ? ` (${passFixture.note})` : ""}`
-          : "Opposition TBC",
-        inningsLine: `in the ${passInnings} innings`,
-        forecastLine: mode === "test" ? `${dial} runs per Test` : `${Math.round(dial / 2)} runs per innings`,
-        average,
-        required: nf.format(needed + 1),
-        site: window.location.host + window.location.pathname.replace(/\/$/, ""),
-      });
-      const result = await shareImage(blob, "When will Joe Root pass Tendulkar?", window.location.href);
-      if (result === "downloaded") {
-        setImgBusy("saved");
-        setTimeout(() => setImgBusy("idle"), 1800);
-        return;
-      }
-    } catch {
-      /* image could not be made: leave the link share available */
-    }
-    setImgBusy("idle");
   };
 
   const innCell = (row: Row, k: 0 | 1) => {
@@ -390,20 +358,9 @@ export default function App() {
       </section>
 
       <footer>
-        {SHOW_SHARE_IMAGE ? (
-          <div className="shares">
-            <button className="share" onClick={shareCard} disabled={!passRow || imgBusy === "busy"}>
-              {imgBusy === "busy" ? "Making image…" : imgBusy === "saved" ? "Image saved" : "Share as image"}
-            </button>
-            <button className="share alt" onClick={share}>
-              {copied ? "Link copied" : "Copy link"}
-            </button>
-          </div>
-        ) : (
-          <button className="share" onClick={share}>
-            {copied ? "Link copied" : "Share this forecast"}
-          </button>
-        )}
+        <button className="share" onClick={share}>
+          {copied ? "Link copied" : "Share this forecast"}
+        </button>
       </footer>
       </div>
     </main>
