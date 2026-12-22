@@ -1,5 +1,5 @@
 import { useEffect, useRef } from "react";
-import { COMING_SOON, RIVALS, type RivalKey } from "./lib/rivals";
+import { RIVALS, type RivalKey } from "./lib/rivals";
 
 interface Props {
   current: RivalKey;
@@ -7,7 +7,7 @@ interface Props {
   onClose: () => void;
 }
 
-/** A modal: who should Root be set against? Available batsmen first, then the greyed-out "coming soon" ones. */
+/** A modal: who should Root be set against? */
 export default function RivalPicker({ current, onPick, onClose }: Props) {
   const box = useRef<HTMLDivElement>(null);
   useEffect(() => {
@@ -33,12 +33,6 @@ export default function RivalPicker({ current, onPick, onClose }: Props) {
             <button key={r.key} className="pick" aria-pressed={r.key === current} onClick={() => onPick(r.key)}>
               <span>{r.name}</span>
               {r.key === current && <span className="soon">Showing</span>}
-            </button>
-          ))}
-          {COMING_SOON.map((n) => (
-            <button key={n} className="pick" disabled>
-              <span>{n}</span>
-              <span className="soon">Coming soon</span>
             </button>
           ))}
           <button className="bigback modalclose" onClick={onClose}>Close</button>

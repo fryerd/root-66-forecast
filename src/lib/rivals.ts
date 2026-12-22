@@ -12,5 +12,3 @@ export const isRival = (k: string | null): k is RivalKey => RIVALS.some((r) => r
 export const rivalName = (k: RivalKey) => RIVALS.find((r) => r.key === k)!.name;
 export const rivalActive = (k: RivalKey) => RIVALS.find((r) => r.key === k)!.active;
 
-/** Shown greyed out in the picker until their data is added, in the order they will be built. */
-export const COMING_SOON = ["Pietersen", "Ponting", "Kallis"] as const;
