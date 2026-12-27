@@ -1,6 +1,9 @@
 import { describe, expect, it } from "vitest";
-import fixtures from "../data/fixtures.json";
+import rawFixtures from "../data/fixtures.json";
 import { decodeState, encodeState, project, splitDial, type Fixture } from "./projection";
+
+// These tests describe the forecast from finished Tests only, so ignore any Test in progress in the real data.
+const fixtures = (rawFixtures as Fixture[]).map(({ live: _live, ...f }) => f as Fixture);
 
 const base = { careerRuns: 14445, target: 15921, fixtures: fixtures as Fixture[], dial: 100, overrides: {} };
 
@@ -102,5 +105,41 @@ describe("share state", () => {
   });
   it("falls back on junk", () => {
     expect(decodeState("#r=abc&o=x:y,3:9", 100)).toEqual({ dial: 100, overrides: {}, mode: "test", view: "main", rival: "tendulkar" });
+  });
+});
+
+import { withLiveCareer } from "./career";
+
+describe("a Test in progress", () => {
+  const live = { innings: [46, null] as [number | null, number | null], notOut: [false, false] as [boolean, boolean], batting: null as 0 | 1 | null };
+  const fx: Fixture[] = [
+    { date: "2026-12-17", opponent: "SA", venue: "Jo'burg", played: true, actualRuns: 167, innings: [19, 148], notOut: [false, true] },
+    { date: "2026-12-26", opponent: "SA", venue: "Centurion", live },
+    { date: "2027-01-03", opponent: "SA", venue: "Cape Town" },
+  ];
+  // the data job's totals (14,445 after Joburg) plus the 46 so far
+  const career = withLiveCareer({ runs: 14445, innings: 311, notOuts: 27 }, fx);
+  const p = project({ careerRuns: career.runs, target: 15921, fixtures: fx, dial: 102, overrides: {} });
+  it("adds his innings so far to the career totals (an out innings adds no not-out)", () => {
+    expect(career).toEqual({ runs: 14491, innings: 312, notOuts: 27 });
+  });
+  it("shows the 46 as actual and forecasts only the 2nd innings, without double counting", () => {
+    const row = p.rows[1];
+    expect(row.inn).toEqual([46, 51]);
+    expect(row.liveKind).toEqual(["done", null]);
+    expect(row.after).toBe(14445 + 46 + 51); // Joburg already inside 14,445
+  });
+  it("a batsman still in counts as the higher of his score so far and the forecast, starred", () => {
+    const batting: Fixture[] = [{ date: "2026-12-26", opponent: "SA", venue: "C", live: { innings: [10, null], notOut: [true, false], batting: 0 } }];
+    const c = withLiveCareer({ runs: 1000, innings: 10, notOuts: 1 }, batting);
+    expect(c).toEqual({ runs: 1010, innings: 11, notOuts: 2 });
+    const q = project({ careerRuns: c.runs, target: 99999, fixtures: batting, dial: 102, overrides: {} });
+    expect(q.rows[0].inn).toEqual([51, 51]); // forecast beats the 10* so far
+    expect(q.rows[0].liveKind[0]).toBe("batting");
+    const big = project({ careerRuns: 1000 + 120, target: 99999, fixtures: [{ ...batting[0], live: { innings: [120, null], notOut: [true, false], batting: 0 } }], dial: 102, overrides: {} });
+    expect(big.rows[0].inn[0]).toBe(120); // already past the forecast
+  });
+  it("finished Tests are not hidden from the maths: they stay in the rows (the page just doesn't list them)", () => {
+    expect(p.rows[0].played).toBe(true);
   });
 });

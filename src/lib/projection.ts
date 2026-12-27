@@ -8,7 +8,11 @@ export interface Fixture {
   /** actual runs in each innings, for played Tests */
   innings?: [number, number];
   notOut?: [boolean, boolean];
+  /** A Test in progress: Root's runs so far per innings (null = not batted yet), and which innings he is in right now. */
+  live?: { innings: [number | null, number | null]; notOut: [boolean, boolean]; batting: 0 | 1 | null; status?: string };
 }
+
+export type LiveKind = "done" | "batting" | null;
 
 export type Overrides = Record<string, number>; // key "<test>.<innings>", e.g. "3.2"
 export type DialMode = "test" | "innings";
@@ -19,6 +23,7 @@ export interface Row {
   inn: [number, number];
   notOut: [boolean, boolean];
   overridden: [boolean, boolean];
+  liveKind: [LiveKind, LiveKind]; // innings Root has batted in a Test still in progress
   runs: number;
   played: boolean;
   after: number;
@@ -54,7 +59,9 @@ export function project(opts: {
 }): Projection {
   const { careerRuns, target, fixtures, dial, overrides } = opts;
   const playedSum = fixtures.reduce((s, f) => s + (f.played ? f.actualRuns ?? 0 : 0), 0);
-  let total = careerRuns - playedSum;
+  // careerRuns already counts runs so far in a Test in progress; the row adds them back, so take them out here.
+  const liveSum = fixtures.reduce((s, f) => s + (!f.played && f.live ? f.live.innings.reduce<number>((a, r) => a + (r ?? 0), 0) : 0), 0);
+  let total = careerRuns - playedSum - liveSum;
   const rows: Row[] = [];
   let passIndex = -1;
   const [d1, d2] = splitDial(dial);
@@ -63,6 +70,8 @@ export function project(opts: {
     const played = !!fixture?.played;
     let inn: [number, number];
     let overridden: [boolean, boolean] = [false, false];
+    const liveKind: [LiveKind, LiveKind] = [null, null];
+    const lv = !played ? fixture?.live : undefined;
     if (played) {
       const a = fixture!.innings;
       inn = a ?? [fixture!.actualRuns ?? 0, 0];
@@ -71,6 +80,16 @@ export function project(opts: {
       const o2 = overrides[`${n}.2`];
       inn = [o1 ?? d1, o2 ?? d2];
       overridden = [o1 !== undefined, o2 !== undefined];
+      if (lv) {
+        // Innings already batted are actual. One he is still batting in counts as the higher of his score so far and the forecast.
+        for (const k of [0, 1] as const) {
+          const so_far = lv.innings[k];
+          if (so_far === null) continue;
+          liveKind[k] = lv.batting === k ? "batting" : "done";
+          inn[k] = lv.batting === k ? Math.max(so_far, inn[k]) : so_far;
+          overridden[k] = false;
+        }
+      }
     }
     const runs = played ? fixture!.actualRuns ?? inn[0] + inn[1] : inn[0] + inn[1];
     total += runs;
@@ -80,8 +99,9 @@ export function project(opts: {
       n,
       fixture,
       inn,
-      notOut: played ? fixture!.notOut ?? [false, false] : [false, false],
+      notOut: played ? fixture!.notOut ?? [false, false] : lv ? lv.notOut : [false, false],
       overridden,
+      liveKind,
       runs,
       played,
       after: total,

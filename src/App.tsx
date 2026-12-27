@@ -1,9 +1,10 @@
-import { useEffect, useMemo, useRef, useState, type KeyboardEvent } from "react";
+import { useEffect, useMemo, useRef, useState } from "react";
 import rootData from "./data/root.json";
 import fixtureData from "./data/fixtures.json";
 import Slider from "./Slider";
 import WormPage from "./WormPage";
 import PastPage from "./PastPage";
+import { withLiveCareer } from "./lib/career";
 import type { RivalKey } from "./lib/rivals";
 import historyData from "./data/history.json";
 import liveData from "./data/live.json";
@@ -12,10 +13,12 @@ import type { PlayedFixture } from "./lib/past";
 import { decodeState, encodeState, project, type DialMode, type Fixture, type Row, type View } from "./lib/projection";
 
 // Default scenario: Root keeps scoring at his current Test average, rounded to a whole run (51 per innings).
-const careerAverage = rootData.careerRuns / (rootData.innings - rootData.notOuts);
+const fixtures = fixtureData as Fixture[];
+// Career totals from the daily job, plus his innings so far in a Test that is in progress.
+const career = withLiveCareer({ runs: rootData.careerRuns, innings: rootData.innings, notOuts: rootData.notOuts }, fixtures);
+const careerAverage = career.runs / (career.innings - career.notOuts);
 const DEFAULT_DIAL = 2 * Math.round(careerAverage); // dial is runs per Test
 const DEFAULT_MODE: DialMode = "innings";
-const fixtures = fixtureData as Fixture[];
 const nf = new Intl.NumberFormat("en-GB");
 const fmtDate = (iso: string) =>
   new Date(iso + "T00:00:00").toLocaleDateString("en-GB", { day: "numeric", month: "short" });
@@ -80,7 +83,7 @@ export default function App() {
   };
 
   const p = useMemo(
-    () => project({ careerRuns: rootData.careerRuns, target: rootData.tendulkarRuns, fixtures, dial, overrides }),
+    () => project({ careerRuns: career.runs, target: rootData.tendulkarRuns, fixtures, dial, overrides }),
     [dial, overrides],
   );
 
@@ -112,8 +115,8 @@ export default function App() {
   const inningsToGo = passRow
     ? p.rows.slice(0, p.passIndex).filter((x) => !x.played).length * 2 + (passInnings === "1st" ? 1 : 2)
     : 0;
-  const needed = rootData.tendulkarRuns - rootData.careerRuns;
-  const pct = Math.min(100, (rootData.careerRuns / rootData.tendulkarRuns) * 100);
+  const needed = rootData.tendulkarRuns - career.runs;
+  const pct = Math.min(100, (career.runs / rootData.tendulkarRuns) * 100);
   const nOverrides = Object.keys(overrides).length;
 
   const r = RANGE[mode];
@@ -147,6 +150,10 @@ export default function App() {
   const innCell = (row: Row, k: 0 | 1) => {
     const val = row.inn[k];
     if (row.played) return <span>{val}{row.notOut[k] ? "*" : ""}</span>;
+    if (row.liveKind[k]) {
+      const batting = row.liveKind[k] === "batting"; // still in: runs so far, starred and green
+      return <span className={batting ? "livebat" : ""}>{val}{batting ? "*" : row.notOut[k] ? "*" : ""}</span>;
+    }
     const key = `${row.n}.${k + 1}`;
     if (editing)
       return (
@@ -214,7 +221,7 @@ export default function App() {
           <div style={{ width: pct + "%" }} />
         </div>
         <div className="legend c">
-          <span>{nf.format(rootData.careerRuns)} runs</span>
+          <span>{nf.format(career.runs)} runs</span>
           <span>{nf.format(rootData.tendulkarRuns)} Tendulkar</span>
         </div>
       </div>
@@ -223,7 +230,7 @@ export default function App() {
         <dl className="stats">
           <div>
             <dt>Test Runs</dt>
-            <dd>{nf.format(rootData.careerRuns)}</dd>
+            <dd>{nf.format(career.runs)}</dd>
           </div>
           <div>
             <dt>Runs required</dt>
@@ -300,6 +307,9 @@ export default function App() {
                 Reset
               </button>
             )}
+            <button className="editkey" onClick={() => openPage("past")} aria-label="Root's past innings">
+              Past
+            </button>
             {mode === "innings" && (
               <button className="editkey" onClick={() => setEditing((e) => !e)} aria-pressed={editing} aria-label="Edit innings">
                 {editing ? "Done" : "Edit"}
@@ -321,16 +331,10 @@ export default function App() {
             )}
             <div className="after">Total</div>
           </div>
-          {p.rows.map((row, i) => (
-            <div
-              key={row.n}
-              className={`row${row.passes ? " pass" : ""}${row.played ? " done pastlink" : ""}`}
-              role="row"
-              {...(row.played
-                ? { tabIndex: 0, onClick: () => openPage("past"), onKeyDown: (e: KeyboardEvent) => { if (e.key === "Enter" || e.key === " ") { e.preventDefault(); openPage("past"); } } }
-                : {})}
-            >
-              <div className="num">{row.played ? "✓" : dispN[i]}</div>
+          {p.rows.map((row, i) =>
+            row.played ? null : ( // finished Tests live on the Past page
+            <div key={row.n} className={`row${row.passes ? " pass" : ""}`} role="row">
+              <div className="num">{dispN[i]}</div>
               <div className="what">
                 <strong>{row.fixture ? row.fixture.opponent : "Not yet announced"}</strong>
                 <small>
@@ -353,7 +357,8 @@ export default function App() {
                 <small>{row.toGo < 0 ? `+${-row.toGo}` : `${nf.format(row.toGo)} to go`}</small>
               </div>
             </div>
-          ))}
+            ),
+          )}
         </div>
       </section>
 

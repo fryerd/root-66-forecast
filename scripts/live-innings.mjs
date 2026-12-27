@@ -18,24 +18,31 @@ const stillBatting = (b) => /^batting$/i.test((b["dismissal-text"] ?? "").trim()
  * @returns {{ status: "none" | "pending" | "ok", innings?: ([number, number] | null)[] }}
  *   none = he is not in any batting row (did not play, or never batted); pending = a row still says "batting".
  *   innings = [1st, 2nd] slots as [runs, notOut], null where he did not bat, trailing nulls dropped.
+ *   With { live: true } (a Test in progress) a "batting" row is read as runs so far and `batting` says which innings.
  */
-export function extractInnings(scorecard, names) {
+export function extractInnings(scorecard, names, { live = false } = {}) {
   const want = new Set(names);
   const slots = [null, null];
+  let batting = null; // live only: which innings (0 or 1) he is batting in right now
   let found = false;
   for (const inn of scorecard ?? []) {
     const n = Number(/inning\s*(\d)/i.exec(inn.inning ?? "")?.[1] ?? NaN);
     for (const b of inn.batting ?? []) {
       if (!want.has(norm(b.batsman?.name))) continue;
       found = true;
-      if (stillBatting(b)) return { status: "pending" };
       const k = n === 2 ? 1 : n === 1 ? 0 : slots[0] === null ? 0 : 1; // unlabelled: first sighting is the 1st innings
+      if (stillBatting(b)) {
+        if (!live) return { status: "pending" }; // a finished Test must never be locked in on a "batting" row
+        batting = k;
+        slots[k] = [Number(b.r) || 0, 1];
+        continue;
+      }
       slots[k] = [Number(b.r) || 0, notOutRow(b) ? 1 : 0];
     }
   }
   if (!found) return { status: "none" };
   while (slots.length && slots[slots.length - 1] === null) slots.pop();
-  return { status: "ok", innings: slots };
+  return live ? { status: "ok", innings: slots, batting } : { status: "ok", innings: slots };
 }
 
 /** Add the Test to a player's live list unless it is already there (by matchId) or Cricsheet already has it (within 2 days). */

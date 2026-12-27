@@ -99,9 +99,6 @@ input[type=number]::-webkit-inner-spin-button, input[type=number]::-webkit-outer
 .pastnav { display: flex; align-items: center; justify-content: space-between; font-size: 16px; letter-spacing: .08em; text-transform: uppercase; }
 .pastkey { font: inherit; font-size: 16px; text-transform: uppercase; letter-spacing: .08em; height: 36px; padding: 0 12px; background: #000; color: var(--g); border: 2px solid var(--g); border-radius: 0; cursor: pointer; }
 .pastkey:disabled { opacity: .35; cursor: default; }
-.row .rowlink { display: contents; }
-a.rowlink { color: inherit; text-decoration: none; }
-.row.done.pastlink { cursor: pointer; }
 
 /* Chart page: tap the batsman's name to change who Root is compared with */
 .rivalname { font: inherit; color: inherit; background: none; border: 0; padding: 0; cursor: pointer; text-transform: inherit; letter-spacing: inherit; }
@@ -114,3 +111,5 @@ a.rowlink { color: inherit; text-decoration: none; }
 .pick[aria-pressed="true"] { background: var(--g); color: #000; }
 .pick .soon { font-size: 16px; letter-spacing: .08em; }
 .modalclose { margin-top: 6px; }
+
+.livebat { color: var(--g); }

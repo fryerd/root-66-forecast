@@ -32,6 +32,20 @@ describe("extractInnings", () => {
   });
 });
 
+describe("extractInnings, Test in progress", () => {
+  it("reads a batsman still in as runs so far, and says which innings", () => {
+    const c = [
+      { inning: "england Inning 1", batting: [row("Joe Root", 46)] },
+      { inning: "england Inning 2", batting: [row("Joe Root", 10, "batting")] },
+    ];
+    expect(extractInnings(c, ["joe root"], { live: true })).toEqual({ status: "ok", innings: [[46, 0], [10, 1]], batting: 1 });
+  });
+  it("still refuses to read a finished Test off a 'batting' row", () => {
+    const c = [{ inning: "england Inning 1", batting: [row("Joe Root", 10, "batting")] }];
+    expect(extractInnings(c, ["joe root"])).toEqual({ status: "pending" });
+  });
+});
+
 describe("addLive", () => {
   it("adds once, keeps date order, and skips Tests Cricsheet already has", () => {
     const list = [];

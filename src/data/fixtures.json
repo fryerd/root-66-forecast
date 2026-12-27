@@ -23,7 +23,19 @@
     "opponent": "South Africa",
     "venue": "Centurion",
     "matchId": "549686c8-e049-479d-8832-a253a3438830",
-    "seriesId": "93247670-a816-4dde-a282-be0e867e3d26"
+    "seriesId": "93247670-a816-4dde-a282-be0e867e3d26",
+    "live": {
+      "innings": [
+        46,
+        null
+      ],
+      "notOut": [
+        false,
+        false
+      ],
+      "batting": null,
+      "status": "Day 2: Stumps - South Africa lead by 63 runs"
+    }
   },
   {
     "date": "2027-01-03",

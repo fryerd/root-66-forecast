@@ -122,9 +122,35 @@ for (const fx of fixtures) {
   const notOutFlag = (b) => /not out|batting/i.test(b["dismissal-text"] ?? "") || b.dismissal === "not out";
   const innings = [entries[0]?.r ?? 0, entries[1]?.r ?? 0];
   const notOut = [entries[0] ? notOutFlag(entries[0]) : false, entries[1] ? notOutFlag(entries[1]) : false];
+  delete fx.live;
   Object.assign(fx, { played: true, final: true, actualRuns: innings[0] + innings[1], innings, notOut, battedInnings: entries.length });
   console.log(`✓ ${fx.venue}: Root ${innings.join(" & ")} (final)`);
   changed = true;
+}
+
+// 2b. Tests in progress: keep Root's runs so far on the fixture (innings he has finished, plus the one he is batting in).
+//     This is display-only: career totals still change only when a Test has finished (step 3).
+for (const fx of fixtures) {
+  if (!fx.matchId || fx.played || fx.final || fx.matchEnded || fx.date > today) continue;
+  const sc = await api("match_scorecard", { id: fx.matchId }, `scorecard-${fx.matchId}`);
+  const data = sc?.data;
+  if (!data?.matchStarted || data.matchEnded) continue;
+  const got = extractInnings(data.scorecard, ["joe root"], { live: true });
+  const next =
+    got.status === "ok"
+      ? {
+          innings: [0, 1].map((k) => got.innings[k]?.[0] ?? null),
+          notOut: [0, 1].map((k) => !!got.innings[k]?.[1]),
+          batting: got.batting,
+          status: data.status ?? "",
+        }
+      : undefined; // he has not batted yet
+  if (JSON.stringify(fx.live) !== JSON.stringify(next)) {
+    if (next) fx.live = next;
+    else delete fx.live;
+    console.log(`~ ${fx.venue}: Root so far ${next ? next.innings.map((r, k) => (r === null ? "-" : r + (next.notOut[k] ? "*" : ""))).join(" & ") : "yet to bat"}`);
+    changed = true;
+  }
 }
 
 // 3. Career totals = baseline before the first tracked Test + every played Test we hold.
