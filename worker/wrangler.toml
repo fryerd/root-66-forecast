@@ -1,0 +1,10 @@
+name = "root66-live"
+main = "index.mjs"
+compatibility_date = "2025-01-01"
+
+[triggers]
+crons = ["*/10 * * * *"] # every 10 minutes; most ticks do nothing and cost no API hit
+
+# Stores the latest live reading. The id is filled in when the namespace is created.
+[[kv_namespaces]]
+binding = "STORE"

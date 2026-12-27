@@ -5,6 +5,8 @@ import Slider from "./Slider";
 import WormPage from "./WormPage";
 import PastPage from "./PastPage";
 import { withLiveCareer } from "./lib/career";
+import { applyFeed } from "./lib/liveFeed";
+import { useLiveFeed } from "./useLiveFeed";
 import type { RivalKey } from "./lib/rivals";
 import historyData from "./data/history.json";
 import liveData from "./data/live.json";
@@ -13,19 +15,19 @@ import type { PlayedFixture } from "./lib/past";
 import { decodeState, encodeState, project, type DialMode, type Fixture, type Row, type View } from "./lib/projection";
 
 // Default scenario: Root keeps scoring at his current Test average, rounded to a whole run (51 per innings).
-const fixtures = fixtureData as Fixture[];
+const committedFixtures = fixtureData as Fixture[];
+const committedAsOf = Date.parse(rootData.asOf);
 // Career totals from the daily job, plus his innings so far in a Test that is in progress.
-const career = withLiveCareer({ runs: rootData.careerRuns, innings: rootData.innings, notOuts: rootData.notOuts }, fixtures);
-const careerAverage = career.runs / (career.innings - career.notOuts);
+const baseCareer = { runs: rootData.careerRuns, innings: rootData.innings, notOuts: rootData.notOuts };
+const committedCareer = withLiveCareer(baseCareer, committedFixtures);
+const careerAverage = committedCareer.runs / (committedCareer.innings - committedCareer.notOuts); // sets the default slider, so it never jumps mid-session
 const DEFAULT_DIAL = 2 * Math.round(careerAverage); // dial is runs per Test
 const DEFAULT_MODE: DialMode = "innings";
 const nf = new Intl.NumberFormat("en-GB");
 const fmtDate = (iso: string) =>
   new Date(iso + "T00:00:00").toLocaleDateString("en-GB", { day: "numeric", month: "short" });
-const asOf = new Date(rootData.asOf);
-const asOfTime = asOf.toLocaleTimeString("en-GB", { hour: "2-digit", minute: "2-digit" });
-const asOfDay = asOf.toLocaleDateString("en-GB", { weekday: "short", day: "numeric", month: "short" }).replace(",", "");
-const average = careerAverage.toFixed(2);
+const timeFmt = (d: Date) => d.toLocaleTimeString("en-GB", { hour: "2-digit", minute: "2-digit" });
+const dayFmt = (d: Date) => d.toLocaleDateString("en-GB", { weekday: "short", day: "numeric", month: "short" }).replace(",", "");
 
 const RANGE = {
   test: { min: 5, max: 200, step: 5, label: "Expected runs per Test" },
@@ -33,6 +35,14 @@ const RANGE = {
 } as const;
 
 export default function App() {
+  const feed = useLiveFeed();
+  const fixtures = useMemo(() => applyFeed(committedFixtures, feed, committedAsOf), [feed]);
+  const career = useMemo(() => withLiveCareer(baseCareer, fixtures), [fixtures]);
+  const average = (career.runs / (career.innings - career.notOuts)).toFixed(2);
+  // "As of": the live reading when it is newer than the data the site was built with
+  const asOf = new Date(feed && Date.parse(feed.fetchedAt) > committedAsOf ? feed.fetchedAt : rootData.asOf);
+  const asOfTime = timeFmt(asOf);
+  const asOfDay = dayFmt(asOf);
   const initial = useMemo(() => decodeState(window.location.hash, DEFAULT_DIAL, DEFAULT_MODE), []);
   const [dial, setDial] = useState(initial.dial); // always runs per Test
   const [mode, setMode] = useState<DialMode>(initial.mode);
@@ -84,7 +94,7 @@ export default function App() {
 
   const p = useMemo(
     () => project({ careerRuns: career.runs, target: rootData.tendulkarRuns, fixtures, dial, overrides }),
-    [dial, overrides],
+    [dial, overrides, fixtures, career],
   );
 
   const wormSeries = useMemo(
