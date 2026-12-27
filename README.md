@@ -54,8 +54,19 @@ All data is in `src/data/`.
 | `root.json`, `fixtures.json` | Root's career totals and England's Test fixtures and scores | the daily job |
 | `history.json` | Every Test of each batsman's career up to a cut-off, one entry per Test | `scripts/build-history.py`, run by hand |
 | `live.json` | Brook's, Smith's and Williamson's Tests since the history ends | the daily job |
+| the live feed (not a file) | Root's runs so far in the Test in play | the Cloudflare Worker in `worker/`, every 10 minutes |
 
 - **History.** Tendulkar's comes from a per-innings CSV (it pre-dates Cricsheet). Everyone else is built from [Cricsheet](https://cricsheet.org/downloads/) ball-by-ball Tests, which covers Dec 2001 onward. Run `python3 -I scripts/build-history.py <tendulkar_csv> <cricsheet_tests_dir>`.
 - **Check new players' totals** against their known career (Tests, runs, innings, not outs) before adding them. Cricsheet can be missing Tests: it has 101 of Pietersen's 104, so he was left out.
 - **Live catch-up.** The daily job reads finished scorecards for the players still playing and adds their new Tests to `live.json`. The app merges it with `history.json`, and if Cricsheet later has the same Test, Cricsheet wins. It stops quietly if the API's daily limit is hit, so Root's results never depend on it.
 - **Add a batsman.** Add them to `PLAYERS` in `scripts/build-history.py` and to `RIVALS` in `src/lib/rivals.ts`. If they are still playing, also add them to `TRACKED` in `scripts/live-innings.mjs`.
+
+## The live feed (Cloudflare Worker)
+
+`worker/` is a small Cloudflare Worker, free tier. A timer wakes it every 10 minutes. If an England Test is in play it reads that match's scorecard from the API and stores Root's runs so far, and the page loads that from `/live.json` when it opens and every 2 minutes after. Visitors never touch the API, so the 100 hits a day only go on polling.
+
+- **Budget:** it is capped at 60 polls a day (the daily job uses about 12). After "Stumps" it sleeps 12 hours, before play starts it checks hourly, and it stops once the Test has finished (the daily job then locks the result in).
+- **Fallback:** if the feed is empty, stale (over 36 hours) or down, the page uses the data it was built with.
+- **Secret:** the API key is the Worker secret `CRICKETDATA_API_KEY`, never in the repo.
+- **Deploy:** `cd worker && npx wrangler login` once, then `npx wrangler deploy`. Set the key with `printf %s "$CRICKETDATA_API_KEY" | npx wrangler secret put CRICKETDATA_API_KEY`.
+- **Look:** `/live.json` is the latest reading and `/status` is its bookkeeping (when it last polled, today's poll count, when it is sleeping until).
