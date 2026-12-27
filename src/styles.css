@@ -113,3 +113,4 @@ input[type=number]::-webkit-inner-spin-button, input[type=number]::-webkit-outer
 .modalclose { margin-top: 6px; }
 
 .livebat { color: var(--g); }
+.livedone { color: var(--dim); } /* a finished innings can't be changed, so it's grey like the past Tests */

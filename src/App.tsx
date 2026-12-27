@@ -152,7 +152,7 @@ export default function App() {
     if (row.played) return <span>{val}{row.notOut[k] ? "*" : ""}</span>;
     if (row.liveKind[k]) {
       const batting = row.liveKind[k] === "batting"; // still in: runs so far, starred and green
-      return <span className={batting ? "livebat" : ""}>{val}{batting ? "*" : row.notOut[k] ? "*" : ""}</span>;
+      return <span className={batting ? "livebat" : "livedone"}>{val}{batting ? "*" : row.notOut[k] ? "*" : ""}</span>;
     }
     const key = `${row.n}.${k + 1}`;
     if (editing)
