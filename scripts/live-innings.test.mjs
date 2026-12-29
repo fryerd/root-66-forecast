@@ -1,5 +1,5 @@
 import { describe, expect, it } from "vitest";
-import { addLive, extractInnings, staleInnings, TRACKED } from "./live-innings.mjs";
+import { addLive, extractInnings, keepKnownInnings, staleInnings, TRACKED } from "./live-innings.mjs";
 
 const row = (name, r, text = `c x b y`) => ({ batsman: { id: "i", name }, r, "dismissal-text": text });
 const card = [
@@ -70,5 +70,21 @@ describe("addLive", () => {
     expect(addLive(list, ["2026-12-09"], ["2026-12-10", [[2, 0]], "X", "Y", "m2"])).toBe(false); // within 2 days of history
     expect(addLive(list, [], ["2026-12-26", [[3, 0]], "England", "Centurion", "m3"])).toBe(true);
     expect(list.map((e) => e[4])).toEqual(["m1", "m3"]);
+  });
+});
+
+describe("keepKnownInnings", () => {
+  const known = { innings: [46, 24], notOut: [false, false], batting: null };
+  it("keeps a recorded innings when a later read of the laggy API no longer shows it", () => {
+    const api = { innings: [46, null], notOut: [false, false], batting: null };
+    expect(keepKnownInnings(known, api)).toEqual({ innings: [46, 24], notOut: [false, false], batting: null });
+  });
+  it("takes the API's number when it has one, and starts from nothing when nothing is known", () => {
+    expect(keepKnownInnings(known, { innings: [46, 31], notOut: [false, true], batting: 1 })).toEqual({ innings: [46, 31], notOut: [false, true], batting: 1 });
+    expect(keepKnownInnings(undefined, { innings: [null, null], notOut: [false, false], batting: null }).innings).toEqual([null, null]);
+  });
+  it("does not freeze an innings he was still batting in when it was last read", () => {
+    const was = { innings: [46, 10], notOut: [false, true], batting: 1 };
+    expect(keepKnownInnings(was, { innings: [46, null], notOut: [false, false], batting: null }).innings).toEqual([46, null]);
   });
 });

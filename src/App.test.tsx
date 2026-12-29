@@ -1,5 +1,6 @@
 import { beforeAll, describe, expect, it } from "vitest";
 import { renderToString } from "react-dom/server";
+import fixtures from "./data/fixtures.json";
 
 const text = (html: string) => html.replace(/<!-- -->/g, "").replace(/<[^>]+>/g, " ").replace(/\s+/g, " ");
 
@@ -19,9 +20,10 @@ describe("main page", () => {
     expect(rows[0]).toContain("Centurion");
     expect(text(rows[0])).toMatch(/^\s*>?\s*1 /); // numbered 1
   });
-  it("shows Root's 46 so far in Centurion's 1st innings, with a forecast for the 2nd", () => {
-    const row = html.split('role="row"').slice(2)[0];
-    expect(text(row)).toMatch(/Centurion[^]*\b46\b[^]*\b5\d\b/);
+  it("shows Root's innings so far in Centurion, actual for innings he has finished", () => {
+    const live = (fixtures as { venue: string; live?: { innings: (number | null)[] } }[]).find((f) => f.venue === "Centurion")?.live;
+    const row = text(html.split('role="row"').slice(2)[0]);
+    for (const r of live?.innings ?? []) if (r !== null) expect(row).toContain(String(r));
   });
   it("has a Past key and no NaN", () => {
     expect(html).toContain("Past");

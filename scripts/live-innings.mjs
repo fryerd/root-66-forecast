@@ -67,3 +67,19 @@ export function addLive(list, historyDates, entry) {
   list.sort((a, b) => a[0].localeCompare(b[0]));
   return true;
 }
+
+/**
+ * A finished innings can never be un-scored, so once one is recorded for a Test in progress keep it, even if a later
+ * read of the (laggy) API no longer shows it. `api` is what this read found; `known` is what we held before.
+ * Both are { innings: [runs|null, runs|null], notOut: [bool, bool], batting: 0|1|null }.
+ */
+export function keepKnownInnings(known, api) {
+  const out = { innings: [null, null], notOut: [false, false], batting: api.batting ?? null };
+  for (const k of [0, 1]) {
+    const fromApi = api.innings[k];
+    const kept = fromApi === null && known?.innings?.[k] != null && known.batting !== k;
+    out.innings[k] = kept ? known.innings[k] : fromApi;
+    out.notOut[k] = kept ? !!known.notOut?.[k] : !!api.notOut[k];
+  }
+  return out;
+}

@@ -3,7 +3,7 @@
 //   node scripts/update-data.mjs --offline  read the cached responses in .cache/ instead (no API hits)
 // The key is only ever read from the environment and is never logged.
 import { readFileSync, writeFileSync, existsSync } from "node:fs";
-import { TRACKED, extractInnings, addLive } from "./live-innings.mjs";
+import { TRACKED, extractInnings, addLive, keepKnownInnings } from "./live-innings.mjs";
 
 const OFFLINE = process.argv.includes("--offline");
 const KEY = process.env.CRICKETDATA_API_KEY;
@@ -136,15 +136,13 @@ for (const fx of fixtures) {
   const data = sc?.data;
   if (!data?.matchStarted || data.matchEnded) continue;
   const got = extractInnings(data.scorecard, ["joe root"], { live: true, scores: data.score });
-  const next =
-    got.status === "ok"
-      ? {
-          innings: [0, 1].map((k) => got.innings[k]?.[0] ?? null),
-          notOut: [0, 1].map((k) => !!got.innings[k]?.[1]),
-          batting: got.batting,
-          status: data.status ?? "",
-        }
-      : undefined; // he has not batted yet
+  const fromApi = {
+    innings: [0, 1].map((k) => (got.status === "ok" ? got.innings[k]?.[0] ?? null : null)),
+    notOut: [0, 1].map((k) => got.status === "ok" && !!got.innings[k]?.[1]),
+    batting: got.status === "ok" ? got.batting : null,
+  };
+  const merged = keepKnownInnings(fx.live, fromApi); // never lose an innings we already hold
+  const next = merged.innings.some((r) => r !== null) ? { ...merged, status: data.status ?? "" } : undefined; // undefined: he has not batted yet
   if (JSON.stringify(fx.live) !== JSON.stringify(next)) {
     if (next) fx.live = next;
     else delete fx.live;
