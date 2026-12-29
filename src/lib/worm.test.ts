@@ -3,8 +3,10 @@ import history from "../data/history.json";
 import rootData from "../data/root.json";
 import live from "../data/live.json";
 import fixtureData from "../data/fixtures.json";
-import { buildSeries, layout, passIndex, readoutAt, withLive, type History } from "./worm";
+import { AVG_FROM, avgLayout, avgReadoutAt, buildAverageSeries, buildSeries, cumulativeAverage, fixtureInns, layout, passIndex, readoutAt, rowInns, withLive, type History } from "./worm";
 import { decodeState, encodeState } from "./projection";
+
+const fxPlayed = (fixtureData as unknown as Parameters<typeof fixtureInns>[0][] & { played?: boolean }[]).filter((f) => (f as { played?: boolean }).played);
 
 const H = history as unknown as History;
 const played = (fixtureData as { played?: boolean; actualRuns?: number }[]).filter((f) => f.played).map((f) => f.actualRuns ?? 0);
@@ -107,5 +109,47 @@ describe("chart page in the link", () => {
     expect(encodeState(102, {}, "innings", "worm")).not.toContain("x=");
     expect(decodeState("#" + encodeState(102, {}, "innings", "worm", "kohli"), 102, "innings").rival).toBe("kohli");
     expect(decodeState("#r=102&x=nobody", 102, "innings").rival).toBe("tendulkar");
+  });
+});
+
+describe("career batting average", () => {
+  it("is runs ÷ (innings − not outs), skipping innings he did not bat in", () => {
+    expect(cumulativeAverage([[[50, 0], [30, 1]], [[20, 0], null]])).toEqual([null, 80 / 1, 100 / 2]);
+    expect(cumulativeAverage([[[10, 1]]])).toEqual([null, null]); // not out in his only innings: no average yet
+  });
+  it("matches the real career averages", () => {
+    const t = buildAverageSeries(H, [], [], "tendulkar");
+    expect(t.rival[200]).toBeCloseTo(15921 / (329 - 33), 6); // 53.79
+    expect(buildAverageSeries(H, [], [], "kohli").rival[123]).toBeCloseTo(46.85, 2);
+    expect(t.root.length - 1).toBe(H.root.length);
+  });
+  it("Root's average after the played Tests matches the site's career figures", () => {
+    const a = buildAverageSeries(H, fxPlayed.map(fixtureInns), [], "tendulkar");
+    const now = a.root.length - 1;
+    expect(a.root[now]).toBeCloseTo((rootData.careerRuns) / (rootData.innings - rootData.notOuts), 6);
+  });
+  it("forecast carries on from Root's last Test and reads from Test 10 on", () => {
+    const a = buildAverageSeries(H, fxPlayed.map(fixtureInns), Array(5).fill(rowInns([51, 51], [false, false])), "tendulkar");
+    expect(a.forecast.length).toBe(5);
+    const last = a.root[a.root.length - 1] as number;
+    expect(Math.abs((a.forecast[0] as number) - last)).toBeLessThan(0.5);
+    expect(avgReadoutAt(a, 1).n).toBe(AVG_FROM); // below Test 10 snaps to Test 10
+    expect(avgReadoutAt(a, 9999).isForecast).toBe(true);
+  });
+  it("fits the axis to Test 10 onwards, in steps of 5, and encloses every drawn value", () => {
+    const a = buildAverageSeries(H, fxPlayed.map(fixtureInns), Array(5).fill(rowInns([51, 51], [false, false])), "tendulkar");
+    const l = avgLayout(a, 5);
+    expect(l.yMin % 5).toBe(0);
+    expect(l.yMax).toBeGreaterThan(l.yMin);
+    for (const v of [...a.rival.slice(AVG_FROM), ...a.root.slice(AVG_FROM), ...a.forecast]) {
+      expect(v as number).toBeGreaterThanOrEqual(l.yMin);
+      expect(v as number).toBeLessThanOrEqual(l.yMax);
+    }
+  });
+  it("is remembered in the link (c=a) and defaults to runs", () => {
+    expect(encodeState(100, {}, "innings", "worm", "tendulkar", "avg")).toContain("&c=a");
+    expect(encodeState(100, {}, "innings", "worm", "tendulkar")).not.toContain("c=");
+    expect(decodeState("#r=100&v=w&c=a", 100).metric).toBe("avg");
+    expect(decodeState("#r=100&v=w", 100).metric).toBe("runs");
   });
 });

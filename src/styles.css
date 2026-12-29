@@ -116,3 +116,6 @@ input[type=number]::-webkit-inner-spin-button, input[type=number]::-webkit-outer
 
 .livebat { color: var(--g); }
 .livedone { color: var(--dim); } /* a finished innings can't be changed, so it's grey like the past Tests */
+.metricbtn { margin-left: auto; height: 28px; padding: 0 10px; background: var(--c); border: 0; color: #000; font: inherit; font-size: 17px; text-transform: uppercase; cursor: pointer; }
+.metricbtn:focus-visible { outline: 2px solid var(--y); outline-offset: 2px; }
+.wnote { margin: 0; font-size: 15px; color: var(--dim); }

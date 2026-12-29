@@ -9,7 +9,7 @@ import { withLiveCareer } from "./lib/career";
 import type { RivalKey } from "./lib/rivals";
 import historyData from "./data/history.json";
 import liveData from "./data/live.json";
-import { buildSeries, withLive, type History, type HistoryTest } from "./lib/worm";
+import { buildAverageSeries, buildSeries, fixtureInns, rowInns, withLive, type History, type HistoryTest, type Metric } from "./lib/worm";
 import type { PlayedFixture } from "./lib/past";
 import { decodeState, encodeState, project, type DialMode, type Fixture, type Row, type View } from "./lib/projection";
 
@@ -28,6 +28,8 @@ const asOfTime = asOf.toLocaleTimeString("en-GB", { hour: "2-digit", minute: "2-
 const asOfDay = asOf.toLocaleDateString("en-GB", { weekday: "short", day: "numeric", month: "short" }).replace(",", "");
 const average = careerAverage.toFixed(2);
 
+const fullHistory = withLive(historyData as unknown as History, liveData);
+
 const RANGE = {
   test: { min: 5, max: 200, step: 5, label: "Expected runs per Test" },
   innings: { min: 1, max: 100, step: 1, label: "Expected runs per innings" },
@@ -42,23 +44,25 @@ export default function App() {
   const [copied, setCopied] = useState(false);
   const [view, setView] = useState<View>(initial.view);
   const [rival, setRival] = useState<RivalKey>(initial.rival);
+  const [metric, setMetric] = useState<Metric>(initial.metric);
   const viewRef = useRef<View>(initial.view);
   const pushed = useRef(false); // true when the chart page was opened from inside the app (so Back can step back)
   useEffect(() => {
     const isDefault = dial === DEFAULT_DIAL && mode === DEFAULT_MODE && Object.keys(overrides).length === 0 && view === "main";
-    const url = window.location.pathname + (isDefault ? "" : "#" + encodeState(dial, overrides, mode, view, rival));
+    const url = window.location.pathname + (isDefault ? "" : "#" + encodeState(dial, overrides, mode, view, rival, metric));
     if (viewRef.current !== view) {
       history.pushState(null, "", url); // a new page: the browser's Back button returns to the forecast
       viewRef.current = view;
     } else {
       history.replaceState(null, "", url);
     }
-  }, [dial, mode, overrides, view, rival]);
+  }, [dial, mode, overrides, view, rival, metric]);
   useEffect(() => {
     const onPop = () => {
       const st = decodeState(window.location.hash, DEFAULT_DIAL, DEFAULT_MODE);
       const v = st.view;
       setRival(st.rival);
+      setMetric(st.metric);
       viewRef.current = v;
       pushed.current = v !== "main";
       setView(v);
@@ -91,9 +95,19 @@ export default function App() {
   const wormSeries = useMemo(
     () =>
       buildSeries(
-        withLive(historyData as unknown as History, liveData),
+        fullHistory,
         fixtures.filter((f) => f.played).map((f) => f.actualRuns ?? 0),
         p.rows.filter((r) => !r.played).map((r) => r.runs),
+        rival,
+      ),
+    [p, rival],
+  );
+  const wormAvg = useMemo(
+    () =>
+      buildAverageSeries(
+        fullHistory,
+        fixtures.filter((f) => f.played).map((f) => fixtureInns(f as Parameters<typeof fixtureInns>[0])),
+        p.rows.filter((r) => !r.played).map((r) => rowInns(r.inn, r.notOut)),
         rival,
       ),
     [p, rival],
@@ -188,6 +202,9 @@ export default function App() {
     return (
       <WormPage
         series={wormSeries}
+        avg={wormAvg}
+        metric={metric}
+        onMetric={setMetric}
         rival={rival}
         onRival={setRival}
         perInnings={Math.round(dial / 2)}
@@ -206,7 +223,7 @@ export default function App() {
       </header>
       <a
         className="statslink"
-        href={"#" + encodeState(dial, overrides, mode, "worm", rival)}
+        href={"#" + encodeState(dial, overrides, mode, "worm", rival, metric)}
         onClick={(e) => {
           e.preventDefault();
           openWorm();

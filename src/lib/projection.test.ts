@@ -86,7 +86,7 @@ describe("project", () => {
 describe("share state", () => {
   it("round-trips", () => {
     const h = encodeState(120, { "3.1": 150, "5.2": 10 });
-    expect(decodeState(h, 100)).toEqual({ dial: 120, overrides: { "3.1": 150, "5.2": 10 }, mode: "test", view: "main", rival: "tendulkar" });
+    expect(decodeState(h, 100)).toEqual({ dial: 120, overrides: { "3.1": 150, "5.2": 10 }, mode: "test", view: "main", rival: "tendulkar", metric: "runs" });
   });
   it("round-trips the per-innings dial mode", () => {
     const h = encodeState(100, {}, "innings");
@@ -96,7 +96,7 @@ describe("share state", () => {
   });
   it("uses the default mode when the link has none", () => {
     expect(decodeState("#r=120", 100, "innings").mode).toBe("innings");
-    expect(decodeState("", 136, "innings")).toEqual({ dial: 136, overrides: {}, mode: "innings", view: "main", rival: "tendulkar" });
+    expect(decodeState("", 136, "innings")).toEqual({ dial: 136, overrides: {}, mode: "innings", view: "main", rival: "tendulkar", metric: "runs" });
   });
   it("rejects a dial of 0 and treats a missing value as the default", () => {
     expect(decodeState("#r=0&m=i", 102, "innings").dial).toBe(102);
@@ -104,7 +104,7 @@ describe("share state", () => {
     expect(decodeState("#m=i", 102, "innings").dial).toBe(102);
   });
   it("falls back on junk", () => {
-    expect(decodeState("#r=abc&o=x:y,3:9", 100)).toEqual({ dial: 100, overrides: {}, mode: "test", view: "main", rival: "tendulkar" });
+    expect(decodeState("#r=abc&o=x:y,3:9", 100)).toEqual({ dial: 100, overrides: {}, mode: "test", view: "main", rival: "tendulkar", metric: "runs" });
   });
 });
 

@@ -81,3 +81,71 @@ export function layout(s: WormSeries, target: number) {
   for (let v = 4000; v < yMax; v += 4000) yTicks.push(v);
   return { xMax, yMax, yTicks, shown };
 }
+
+// ---- Career batting average after each Test ----
+export type Metric = "runs" | "avg";
+/** The average is too jumpy over the first few Tests, so the chart draws Tests 0 to AVG_FROM as a flat dotted line. */
+export const AVG_FROM = 10;
+
+/** Average = runs ÷ (innings − not outs). Index n = after n Tests; null while he has no completed innings. */
+export function cumulativeAverage(tests: Inn[][]): (number | null)[] {
+  const out: (number | null)[] = [null];
+  let runs = 0, inns = 0, notOuts = 0;
+  for (const t of tests) {
+    for (const i of t) {
+      if (!i) continue;
+      runs += i[0];
+      inns += 1;
+      notOuts += i[1];
+    }
+    out.push(inns - notOuts > 0 ? runs / (inns - notOuts) : null);
+  }
+  return out;
+}
+
+/** Innings of a Test the daily job has recorded as played (second slot dropped if he did not bat in it). */
+export function fixtureInns(f: { innings?: [number, number]; notOut?: [boolean, boolean]; actualRuns?: number; battedInnings?: number }): Inn[] {
+  const runs = f.innings ?? [f.actualRuns ?? 0, 0];
+  return runs.slice(0, f.battedInnings ?? 2).map((r, i): Inn => [r, f.notOut?.[i] ? 1 : 0]);
+}
+
+/** Innings of an upcoming Test as the forecast sees them: both batted. */
+export const rowInns = (inn: [number, number], notOut: [boolean, boolean]): Inn[] => [
+  [inn[0], notOut[0] ? 1 : 0],
+  [inn[1], notOut[1] ? 1 : 0],
+];
+
+export interface AvgSeries {
+  rival: (number | null)[]; // rival[n] = his average after n Tests
+  root: (number | null)[]; // root[n], n = 0..nowTests
+  forecast: (number | null)[]; // forecast[k] = Root's average after Test nowTests + 1 + k
+}
+
+export function buildAverageSeries(history: History, playedTests: Inn[][], forecastTests: Inn[][], rivalKey = "tendulkar"): AvgSeries {
+  const rival = cumulativeAverage(history[rivalKey].map((t) => t[1]));
+  const all = cumulativeAverage([...history.root.map((t) => t[1]), ...playedTests, ...forecastTests]);
+  const now = history.root.length + playedTests.length;
+  return { rival, root: all.slice(0, now + 1), forecast: all.slice(now + 1) };
+}
+
+export function avgReadoutAt(a: AvgSeries, n: number): Readout {
+  const nowTests = a.root.length - 1;
+  const at = Math.max(AVG_FROM, Math.min(nowTests + a.forecast.length, Math.round(n)));
+  const lastR = a.rival.length - 1;
+  const rival = a.rival[Math.min(at, lastR)] ?? 0;
+  const isForecast = at > nowTests;
+  const root = (isForecast ? a.forecast[at - nowTests - 1] : a.root[at]) ?? 0;
+  return { n: at, rival, rivalDone: at > lastR, root, isForecast, gap: root - rival };
+}
+
+/** Axis for the average chart: fitted to Test 10 onwards (the early, noisy Tests would stretch it). */
+export function avgLayout(a: AvgSeries, shownForecast: number) {
+  const vals = [...a.rival.slice(AVG_FROM), ...a.root.slice(AVG_FROM), ...a.forecast.slice(0, shownForecast)].filter((v): v is number => v !== null);
+  const lo = Math.min(...vals), hi = Math.max(...vals);
+  const step = hi - lo > 30 ? 10 : 5;
+  const yMin = Math.max(0, Math.floor((lo - 1) / step) * step);
+  const yMax = Math.ceil((hi + 1) / step) * step;
+  const yTicks: number[] = [];
+  for (let v = yMin; v <= yMax; v += step) yTicks.push(v);
+  return { yMin, yMax, yTicks };
+}
