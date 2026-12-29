@@ -122,8 +122,10 @@ for (const fx of fixtures) {
   const notOutFlag = (b) => /not out|batting/i.test(b["dismissal-text"] ?? "") || b.dismissal === "not out";
   const innings = [entries[0]?.r ?? 0, entries[1]?.r ?? 0];
   const notOut = [entries[0] ? notOutFlag(entries[0]) : false, entries[1] ? notOutFlag(entries[1]) : false];
+  const balls = entries.map((b) => Number(b.b));
   delete fx.live;
   Object.assign(fx, { played: true, final: true, actualRuns: innings[0] + innings[1], innings, notOut, battedInnings: entries.length });
+  if (balls.every((n) => Number.isFinite(n) && n > 0)) fx.balls = balls; // for the strike-rate chart
   console.log(`✓ ${fx.venue}: Root ${innings.join(" & ")} (final)`);
   changed = true;
 }

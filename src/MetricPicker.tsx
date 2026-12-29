@@ -10,6 +10,7 @@ interface Props {
 const OPTIONS: { key: Metric; name: string }[] = [
   { key: "runs", name: "Runs" },
   { key: "avg", name: "Average" },
+  { key: "sr", name: "Strike rate" },
 ];
 
 /** A modal: what should the chart show? */

@@ -12,6 +12,8 @@ export const TRACKED = {
 };
 
 const notOutRow = (b) => /not out|retired hurt|retired not out/i.test(b["dismissal-text"] ?? "") || b.dismissal === "not out";
+/** [balls faced] when the API gives a sensible number, else nothing (the strike-rate chart then skips that innings). */
+const ballsOf = (b) => (b.b !== undefined && b.b !== "" && Number.isFinite(Number(b.b)) && Number(b.b) > 0 ? [Number(b.b)] : []);
 const stillBatting = (b) => /^batting$/i.test((b["dismissal-text"] ?? "").trim());
 
 /**
@@ -29,7 +31,7 @@ export function staleInnings(inn, scores) {
 /**
  * @returns {{ status: "none" | "pending" | "ok", innings?: ([number, number] | null)[] }}
  *   none = he is not in any batting row (did not play, or never batted); pending = a row still says "batting".
- *   innings = [1st, 2nd] slots as [runs, notOut], null where he did not bat, trailing nulls dropped.
+ *   innings = [1st, 2nd] slots as [runs, notOut, balls?], null where he did not bat, trailing nulls dropped.
  *   With { live: true } (a Test in progress) a "batting" row is read as runs so far and `batting` says which innings.
  */
 export function extractInnings(scorecard, names, { live = false, scores = [] } = {}) {
@@ -50,7 +52,7 @@ export function extractInnings(scorecard, names, { live = false, scores = [] } =
         slots[k] = [Number(b.r) || 0, 1];
         continue;
       }
-      slots[k] = [Number(b.r) || 0, notOutRow(b) ? 1 : 0];
+      slots[k] = [Number(b.r) || 0, notOutRow(b) ? 1 : 0, ...ballsOf(b)];
     }
   }
   if (!found) return { status: "none" };

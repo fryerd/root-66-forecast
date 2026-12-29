@@ -3,7 +3,7 @@ import history from "../data/history.json";
 import rootData from "../data/root.json";
 import live from "../data/live.json";
 import fixtureData from "../data/fixtures.json";
-import { AVG_FROM, avgLayout, avgReadoutAt, buildAverageSeries, buildSeries, cumulativeAverage, fixtureInns, layout, passIndex, readoutAt, rowInns, withLive, type History } from "./worm";
+import { AVG_FROM, avgLayout, avgReadoutAt, buildAverageSeries, buildSeries, buildStrikeSeries, cumulativeAverage, cumulativeStrikeRate, fixtureInns, layout, passIndex, readoutAt, rowInns, withLive, type History } from "./worm";
 import { decodeState, encodeState } from "./projection";
 
 const fxPlayed = (fixtureData as unknown as Parameters<typeof fixtureInns>[0][] & { played?: boolean }[]).filter((f) => (f as { played?: boolean }).played);
@@ -48,18 +48,18 @@ describe("rival: Kohli", () => {
 describe("rivals still playing: Brook, Smith, Williamson", () => {
   const total = (k: string) => H[k].reduce((n, t) => n + t[1].reduce((m, i) => m + (i ? i[0] : 0), 0), 0);
   it("have the Cricsheet history we checked: Tests and runs", () => {
-    expect([H.brook.length, total("brook")]).toEqual([41, 3610]);
-    expect([H.smith.length, total("smith")]).toEqual([128, 11075]);
+    expect([H.brook.length, total("brook")]).toEqual([42, 3619]);
+    expect([H.smith.length, total("smith")]).toEqual([129, 11178]);
     expect([H.williamson.length, total("williamson")]).toEqual([110, 9515]);
   });
   it("add live Tests after the history, once, and let Cricsheet win when it catches up", () => {
-    const joburg: [string, [number, number][], string, string, string] = ["2026-12-17", [[0, 0], [9, 0]], "South Africa", "Johannesburg", "m1"];
+    const joburg: [string, [number, number][], string, string, string] = ["2027-01-03", [[0, 0], [9, 0]], "South Africa", "Cape Town", "m1"];
     const merged = withLive(H, { brook: [joburg], skipped: { x: ["y"] } });
-    expect(merged.brook.length).toBe(42);
-    expect(merged.brook[41][3]).toBe("Johannesburg");
+    expect(merged.brook.length).toBe(43);
+    expect(merged.brook[42][3]).toBe("Cape Town");
     expect(merged.root).toBe(H.root); // untouched
     const caughtUp = withLive(merged, { brook: [joburg] });
-    expect(caughtUp.brook.length).toBe(42); // no duplicate
+    expect(caughtUp.brook.length).toBe(43); // no duplicate
   });
   it("the live file in the repo only ever extends a player's history", () => {
     const m = withLive(H, live);
@@ -151,5 +151,28 @@ describe("career batting average", () => {
     expect(encodeState(100, {}, "innings", "worm", "tendulkar")).not.toContain("c=");
     expect(decodeState("#r=100&v=w&c=a", 100).metric).toBe("avg");
     expect(decodeState("#r=100&v=w", 100).metric).toBe("runs");
+  });
+});
+
+describe("career strike rate", () => {
+  it("is runs per 100 balls, skipping innings without a balls figure", () => {
+    expect(cumulativeStrikeRate([[[50, 0, 100], [30, 1, 60]], [[20, 0], null]])).toEqual([null, 50, 50]);
+    expect(cumulativeStrikeRate([[[10, 0]]])).toEqual([null, null]);
+  });
+  it("matches the real career strike rates", () => {
+    const sr = (k: string) => (() => { const r = buildStrikeSeries(H, [], k).rival; return r[r.length - 1] as number; })();
+    expect(sr("tendulkar")).toBeCloseTo(54.05, 1); // 54.08 published: one 1990 innings has no balls figure
+    expect(sr("kohli")).toBeCloseTo(55.58, 1);
+    expect(sr("brook")).toBeCloseTo(86.25, 1);
+  });
+  it("Root's played Joburg Test is included, from the balls the job recorded", () => {
+    const withJoburg = buildStrikeSeries(H, fxPlayed.map(fixtureInns), "tendulkar");
+    const without = buildStrikeSeries(H, [], "tendulkar");
+    expect(withJoburg.root.length).toBe(without.root.length + 1);
+    expect(withJoburg.root[withJoburg.root.length - 1]).not.toBe(without.root[without.root.length - 1]);
+  });
+  it("is remembered in the link (c=s)", () => {
+    expect(encodeState(100, {}, "innings", "worm", "tendulkar", "sr")).toContain("&c=s");
+    expect(decodeState("#r=100&v=w&c=s", 100).metric).toBe("sr");
   });
 });

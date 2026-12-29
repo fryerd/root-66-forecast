@@ -9,7 +9,7 @@ import { withLiveCareer } from "./lib/career";
 import type { RivalKey } from "./lib/rivals";
 import historyData from "./data/history.json";
 import liveData from "./data/live.json";
-import { buildAverageSeries, buildSeries, fixtureInns, rowInns, withLive, type History, type HistoryTest, type Metric } from "./lib/worm";
+import { buildAverageSeries, buildSeries, buildStrikeSeries, fixtureInns, rowInns, withLive, type History, type HistoryTest, type Metric } from "./lib/worm";
 import type { PlayedFixture } from "./lib/past";
 import { decodeState, encodeState, project, type DialMode, type Fixture, type Row, type View } from "./lib/projection";
 
@@ -113,6 +113,11 @@ export default function App() {
     [p, rival],
   );
 
+  const wormSr = useMemo(
+    () => buildStrikeSeries(fullHistory, fixtures.filter((f) => f.played).map((f) => fixtureInns(f as Parameters<typeof fixtureInns>[0])), rival),
+    [rival],
+  );
+
   // Display numbers count upcoming Tests from now (played Tests get a tick), so the header,
   // the passing line, the slider bubble and the highlighted row always agree.
   const dispN = useMemo(() => {
@@ -203,6 +208,7 @@ export default function App() {
       <WormPage
         series={wormSeries}
         avg={wormAvg}
+        sr={wormSr}
         metric={metric}
         onMetric={setMetric}
         rival={rival}

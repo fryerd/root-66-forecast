@@ -1,5 +1,5 @@
 // Maths for the worm chart: career runs after each Test, Root v a rival batsman.
-export type Inn = [number, number] | null; // [runs, notOut]; null = did not bat
+export type Inn = [number, number, number?] | null; // [runs, notOut, balls faced if known]; null = did not bat
 // [start date, innings, opponent?, ground?]. Root's entries have one slot per England innings; opponent and ground are Root's only.
 export type HistoryTest = [string, Inn[], string?, string?, string?]; // 5th = the API match id (live Tests only)
 export type History = { root: HistoryTest[] } & Record<string, HistoryTest[]>;
@@ -83,7 +83,7 @@ export function layout(s: WormSeries, target: number) {
 }
 
 // ---- Career batting average after each Test ----
-export type Metric = "runs" | "avg";
+export type Metric = "runs" | "avg" | "sr";
 /** The average is too jumpy over the first few Tests, so the chart draws Tests 0 to AVG_FROM as a flat dotted line. */
 export const AVG_FROM = 10;
 
@@ -104,9 +104,9 @@ export function cumulativeAverage(tests: Inn[][]): (number | null)[] {
 }
 
 /** Innings of a Test the daily job has recorded as played (second slot dropped if he did not bat in it). */
-export function fixtureInns(f: { innings?: [number, number]; notOut?: [boolean, boolean]; actualRuns?: number; battedInnings?: number }): Inn[] {
+export function fixtureInns(f: { innings?: [number, number]; notOut?: [boolean, boolean]; actualRuns?: number; battedInnings?: number; balls?: number[] }): Inn[] {
   const runs = f.innings ?? [f.actualRuns ?? 0, 0];
-  return runs.slice(0, f.battedInnings ?? 2).map((r, i): Inn => [r, f.notOut?.[i] ? 1 : 0]);
+  return runs.slice(0, f.battedInnings ?? 2).map((r, i): Inn => (f.balls?.[i] ? [r, f.notOut?.[i] ? 1 : 0, f.balls[i]] : [r, f.notOut?.[i] ? 1 : 0]));
 }
 
 /** Innings of an upcoming Test as the forecast sees them: both batted. */
@@ -148,4 +148,26 @@ export function avgLayout(a: AvgSeries, shownForecast: number) {
   const yTicks: number[] = [];
   for (let v = yMin; v <= yMax; v += step) yTicks.push(v);
   return { yMin, yMax, yTicks };
+}
+
+// ---- Career strike rate after each Test ----
+/** Runs per 100 balls. Innings without a balls-faced figure are left out of both runs and balls. */
+export function cumulativeStrikeRate(tests: Inn[][]): (number | null)[] {
+  const out: (number | null)[] = [null];
+  let runs = 0, balls = 0;
+  for (const t of tests) {
+    for (const i of t) {
+      if (!i || !i[2]) continue;
+      runs += i[0];
+      balls += i[2];
+    }
+    out.push(balls > 0 ? (100 * runs) / balls : null);
+  }
+  return out;
+}
+
+export function buildStrikeSeries(history: History, playedTests: Inn[][], rivalKey = "tendulkar"): AvgSeries {
+  const rival = cumulativeStrikeRate(history[rivalKey].map((t) => t[1]));
+  const all = cumulativeStrikeRate([...history.root.map((t) => t[1]), ...playedTests]);
+  return { rival, root: all, forecast: [] };
 }

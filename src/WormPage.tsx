@@ -12,6 +12,7 @@ const fx = (v: number) => (Math.round(v * 10) / 10).toString();
 interface Props {
   series: WormSeries;
   avg: AvgSeries; // the same Tests as batting averages
+  sr: AvgSeries; // ...and as strike rates
   metric: Metric;
   onMetric: (m: Metric) => void;
   rival: RivalKey; // who Root is set against
@@ -20,12 +21,14 @@ interface Props {
   onBack: () => void;
 }
 
-export default function WormPage({ series, avg, metric, onMetric, rival, onRival, asOf, onBack }: Props) {
+export default function WormPage({ series, avg: avgSeries, sr, metric, onMetric, rival, onRival, asOf, onBack }: Props) {
   const name = rivalName(rival);
   const target = series.rival[series.rival.length - 1]; // the rival's career total
   const [picking, setPicking] = useState(false);
   const [pickingMetric, setPickingMetric] = useState(false);
-  const isAvg = metric === "avg";
+  const isAvg = metric !== "runs"; // average and strike rate share one chart: a rate by Test, drawn from Test 10
+  const avg = metric === "sr" ? sr : avgSeries;
+  const what = metric === "sr" ? "strike rate" : metric === "avg" ? "average" : "runs";
   const lo = isAvg ? AVG_FROM : 1; // the average is only read from Test 10 on
   const [picked, setPicked] = useState<number>(series.nowTests);
   const { xMax, yMax: runsMax, yTicks: runsTicks } = useMemo(() => layout({ ...series, forecast: [] }, target), [series, target]); // Root's forecast lives on the main page, not here
@@ -114,8 +117,8 @@ export default function WormPage({ series, avg, metric, onMetric, rival, onRival
           <svg width="26" height="8" aria-hidden="true"><line x1="0" y1="4" x2="26" y2="4" stroke="var(--c)" strokeWidth="3" /></svg>
           {name}
         </span>
-        <button className="metricbtn" onClick={() => setPickingMetric(true)} aria-haspopup="dialog" aria-label={`Chart shows ${isAvg ? "average" : "runs"}. Change what the chart shows`}>
-          {isAvg ? "Average" : "Runs"} ▾
+        <button className="metricbtn" onClick={() => setPickingMetric(true)} aria-haspopup="dialog" aria-label={`Chart shows ${what}. Change what the chart shows`}>
+          {what === "runs" ? "Runs" : what === "average" ? "Average" : "Strike rate"} ▾
         </button>
       </div>
 
@@ -139,8 +142,8 @@ export default function WormPage({ series, avg, metric, onMetric, rival, onRival
       </section>
 
 
-      <div className="chartbox" tabIndex={0} role="group" aria-label={`Career ${isAvg ? "average" : "runs"} by Tests played. Use the left and right arrow keys to compare any Test.`} onKeyDown={key}>
-        <svg className="chart" viewBox={`0 0 ${W} ${H}`} role="img" aria-label={`Career ${isAvg ? "average" : "runs"} after each Test for ${name} and Root`}>
+      <div className="chartbox" tabIndex={0} role="group" aria-label={`Career ${what} by Tests played. Use the left and right arrow keys to compare any Test.`} onKeyDown={key}>
+        <svg className="chart" viewBox={`0 0 ${W} ${H}`} role="img" aria-label={`Career ${what} after each Test for ${name} and Root`}>
           {yTicks.map((v) => (
             <g key={v}>
               <line x1={PL} y1={sy(v)} x2={PR} y2={sy(v)} stroke="#1f3f3f" strokeWidth="1" shapeRendering="crispEdges" />

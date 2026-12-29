@@ -73,6 +73,14 @@ describe("addLive", () => {
   });
 });
 
+describe("balls faced (for the strike-rate chart)", () => {
+  it("keeps balls faced as a third number when the API gives them, and leaves it off when not", () => {
+    const withBalls = [{ inning: "England Inning 1", batting: [{ batsman: { name: "Harry Brook" }, r: 50, b: 40, "dismissal-text": "c x b y" }, { batsman: { name: "Kane Williamson" }, r: 7, b: "-", "dismissal-text": "not out" }] }];
+    expect(extractInnings(withBalls, TRACKED.brook.names)).toEqual({ status: "ok", innings: [[50, 0, 40]] });
+    expect(extractInnings(withBalls, TRACKED.williamson.names)).toEqual({ status: "ok", innings: [[7, 1]] });
+  });
+});
+
 describe("keepKnownInnings", () => {
   const known = { innings: [46, 24], notOut: [false, false], batting: null };
   it("keeps a recorded innings when a later read of the laggy API no longer shows it", () => {

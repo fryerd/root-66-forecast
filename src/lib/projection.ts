@@ -133,7 +133,7 @@ export type View = "main" | "worm" | "past";
 /** Share-link encoding: #r=136&m=i&o=3.1:75,3.2:20&v=w (r = runs per Test, m = dial mode: i or t, v=w = chart page, v=p = past fixtures, x=kohli = the batsman on the chart; left out for Tendulkar) */
 export function encodeState(dial: number, overrides: Overrides, mode: DialMode = "test", view: View = "main", rival: RivalKey = DEFAULT_RIVAL, metric: Metric = "runs"): string {
   const o = Object.entries(overrides).map(([k, v]) => `${k}:${v}`).join(",");
-  return `r=${dial}&m=${mode === "innings" ? "i" : "t"}${o ? `&o=${o}` : ""}${view === "worm" ? "&v=w" : view === "past" ? "&v=p" : ""}${rival === DEFAULT_RIVAL ? "" : `&x=${rival}`}${metric === "avg" ? "&c=a" : ""}`;
+  return `r=${dial}&m=${mode === "innings" ? "i" : "t"}${o ? `&o=${o}` : ""}${view === "worm" ? "&v=w" : view === "past" ? "&v=p" : ""}${rival === DEFAULT_RIVAL ? "" : `&x=${rival}`}${metric === "avg" ? "&c=a" : metric === "sr" ? "&c=s" : ""}`;
 }
 
 export function decodeState(
@@ -157,5 +157,5 @@ export function decodeState(
   const v = p.get("v");
   const view: View = v === "w" ? "worm" : v === "p" ? "past" : "main";
   const x = p.get("x");
-  return { dial, overrides, mode, view, rival: isRival(x) ? x : DEFAULT_RIVAL, metric: p.get("c") === "a" ? "avg" : "runs" };
+  return { dial, overrides, mode, view, rival: isRival(x) ? x : DEFAULT_RIVAL, metric: p.get("c") === "a" ? "avg" : p.get("c") === "s" ? "sr" : "runs" };
 }

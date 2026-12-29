@@ -1,5 +1,6 @@
 # One-off: builds src/data/history.json, Test-by-Test scores for the worm chart.
 #   python3 -I scripts/build-history.py <tendulkar_csv> <cricsheet_tests_dir>
+# Innings are [runs, notOut, ballsFaced]; balls is left off where the source has none.
 # Shape: {"tendulkar": [[startDate, innings], ...], "root"/"kohli"/...: [[startDate, innings, opponent, ground], ...]}, one entry
 # per Test, oldest first. innings = [[runs, notOut], ...]. Tendulkar's list only holds innings he batted in.
 # Cricsheet players have one slot per England innings (1 or 2): null where he did not bat, so 1st/2nd stay in place.
@@ -19,7 +20,8 @@ for d in sorted(by):
     for r in sorted(by[d], key=lambda r: int(r["Inns"]) if r["Inns"].isdigit() else 99):
         m = re.fullmatch(r"(\d+)(\*?)", r["Runs"])
         if m:
-            inns.append([int(m.group(1)), int(bool(m.group(2)))])
+            bf = r["BF"].strip()
+            inns.append([int(m.group(1)), int(bool(m.group(2)))] + ([int(bf)] if bf.isdigit() else []))  # 3rd = balls faced, if the CSV has it
     tend.append([d, inns])
 
 UK = {"Lord's": "Lord's", "The Oval": "The Oval", "Trent Bridge": "Trent Bridge", "Edgbaston": "Edgbaston", "Headingley": "Headingley", "Old Trafford": "Old Trafford", "Riverside Ground, Chester-le-Street": "Chester-le-Street", "The Rose Bowl, Southampton": "Southampton", "Sophia Gardens, Cardiff": "Cardiff"}
@@ -41,15 +43,16 @@ def from_cricsheet(name, team):
         for inn in j["innings"]:
             if inn["team"] != team:
                 continue
-            runs, faced, out_ = 0, False, False
+            runs, balls, faced, out_ = 0, 0, False, False
             for ov in inn["overs"]:
                 for d in ov["deliveries"]:
                     if d["batter"] == name:
                         runs += d["runs"]["batter"]; faced = True
+                        if "wides" not in d.get("extras", {}): balls += 1  # a wide is not a ball faced
                     for w in d.get("wickets", []):
                         if w["player_out"] == name and w["kind"] != "retired hurt" and w["kind"] != "retired not out":
                             out_ = True
-            inns.append([runs, int(not out_)] if faced else None)
+            inns.append([runs, int(not out_), balls] if faced else None)
         opp = [t for t in j["info"]["teams"] if t != team][0]
         out.append([j["info"]["dates"][0], inns, opp, ground(j["info"].get("venue"), j["info"].get("city"))])
     out.sort(key=lambda x: x[0])
@@ -60,9 +63,14 @@ PLAYERS = {"root": ("JE Root", "England"), "kohli": ("V Kohli", "India"), "brook
 data = {"tendulkar": tend}
 for key, (nm, team) in PLAYERS.items():
     data[key] = from_cricsheet(nm, team)
+# Root's history stops at the end of the baseline in root.json (Sep 2026): Tests after that come from fixtures.json, so
+# a newer Cricsheet download must not add them a second time.
+data["root"] = [t for t in data["root"] if t[0] < "2026-12-01"]
 
 json.dump(data, open("src/data/history.json", "w"), separators=(",", ":"))
 for name, a in data.items():
     flat = [i for t in a for i in t[1] if i]
     n, r, no = len(flat), sum(i[0] for i in flat), sum(i[1] for i in flat)
-    print(name, len(a), "Tests", n, "inns", r, "runs", no, "NO", round(r / (n - no), 2), "avg")
+    withb = [i for i in flat if len(i) > 2]
+    sr = round(100 * sum(i[0] for i in withb) / sum(i[2] for i in withb), 2)
+    print(name, len(a), "Tests", n, "inns", r, "runs", no, "NO", round(r / (n - no), 2), "avg", sr, "SR", len(flat) - len(withb), "without balls")
