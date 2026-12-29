@@ -207,7 +207,6 @@ export default function App() {
         onMetric={setMetric}
         rival={rival}
         onRival={setRival}
-        perInnings={Math.round(dial / 2)}
         asOf={`${asOfTime} ${asOfDay}`}
         onBack={closeWorm}
       />

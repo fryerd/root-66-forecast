@@ -1,6 +1,6 @@
 import Topline from "./Topline";
 import { useMemo, useState, type KeyboardEvent, type PointerEvent } from "react";
-import { AVG_FROM, avgLayout, avgReadoutAt, layout, maxTests, readoutAt, type AvgSeries, type Metric, type WormSeries } from "./lib/worm";
+import { AVG_FROM, avgLayout, layout, type AvgSeries, type Metric, type WormSeries } from "./lib/worm";
 import { rivalActive, rivalName, type RivalKey } from "./lib/rivals";
 import RivalPicker from "./RivalPicker";
 import MetricPicker from "./MetricPicker";
@@ -16,12 +16,11 @@ interface Props {
   onMetric: (m: Metric) => void;
   rival: RivalKey; // who Root is set against
   onRival: (k: RivalKey) => void;
-  perInnings: number; // the forecast dial, in runs per innings
   asOf: string; // e.g. "13:44 Mon 21 Dec"
   onBack: () => void;
 }
 
-export default function WormPage({ series, avg, metric, onMetric, rival, onRival, perInnings, asOf, onBack }: Props) {
+export default function WormPage({ series, avg, metric, onMetric, rival, onRival, asOf, onBack }: Props) {
   const name = rivalName(rival);
   const target = series.rival[series.rival.length - 1]; // the rival's career total
   const [picking, setPicking] = useState(false);
@@ -29,8 +28,8 @@ export default function WormPage({ series, avg, metric, onMetric, rival, onRival
   const isAvg = metric === "avg";
   const lo = isAvg ? AVG_FROM : 1; // the average is only read from Test 10 on
   const [picked, setPicked] = useState<number>(series.nowTests);
-  const { xMax, yMax: runsMax, yTicks: runsTicks, shown } = useMemo(() => layout(series, target), [series, target]);
-  const av = useMemo(() => avgLayout(avg, shown.length), [avg, shown]);
+  const { xMax, yMax: runsMax, yTicks: runsTicks } = useMemo(() => layout({ ...series, forecast: [] }, target), [series, target]); // Root's forecast lives on the main page, not here
+  const av = useMemo(() => avgLayout({ ...avg, forecast: [] }, 0), [avg]);
   const yMin = isAvg ? av.yMin : 0;
   const yMax = isAvg ? av.yMax : runsMax;
   const yTicks = isAvg ? av.yTicks : runsTicks;
@@ -50,7 +49,6 @@ export default function WormPage({ series, avg, metric, onMetric, rival, onRival
       return {
         rival: pts(nn(avg.rival, AVG_FROM), AVG_FROM),
         root: pts(nn(avg.root, AVG_FROM), AVG_FROM),
-        fore: pts([avg.root[series.nowTests] ?? 0, ...nn(avg.forecast.slice(0, shown.length), 0)], series.nowTests),
         rivalFlat: flat(avg.rival[AVG_FROM]),
         rootFlat: flat(avg.root[AVG_FROM]),
       };
@@ -58,19 +56,21 @@ export default function WormPage({ series, avg, metric, onMetric, rival, onRival
     return {
       rival: pts(series.rival),
       root: pts(series.root),
-      fore: pts([series.root[series.nowTests], ...shown], series.nowTests),
       rivalFlat: "",
       rootFlat: "",
     };
     // eslint-disable-next-line react-hooks/exhaustive-deps
-  }, [series, avg, isAvg, shown, xMax, yMin, yMax]);
+  }, [series, avg, isAvg, xMax, yMin, yMax]);
 
-  const last = Math.min(maxTests(series), xMax); // never past the drawn chart
-  const r = isAvg ? avgReadoutAt(avg, picked) : readoutAt(series, picked);
-  const show = (v: number) => (isAvg ? v.toFixed(2) : nf.format(v));
   const rivalEnd = series.rival.length - 1;
+  const last = Math.min(Math.max(series.nowTests, rivalEnd), xMax); // as far as either player's career goes
+  const n = Math.max(lo, Math.min(last, Math.round(picked)));
+  const rivalAt = isAvg ? avg.rival[Math.min(n, rivalEnd)] : series.rival[Math.min(n, rivalEnd)];
+  const rootAt = n > series.nowTests ? null : (isAvg ? avg.root[n] : series.root[n]) ?? null; // no Root figure for Tests he has not played
+  const r = { n, rival: rivalAt ?? 0, rivalDone: n > rivalEnd, root: rootAt, gap: rootAt === null ? null : rootAt - (rivalAt ?? 0) };
+  const show = (v: number | null) => (v === null ? "-" : isAvg ? v.toFixed(2) : nf.format(v));
   const rivalDot = { x: sx(r.n), y: sy(r.rival) };
-  const rootDot = { x: sx(r.n), y: sy(r.root) };
+  const rootDot = r.root === null ? null : { x: sx(r.n), y: sy(r.root) };
 
   const pick = (e: PointerEvent<SVGRectElement>) => {
     const box = e.currentTarget.getBoundingClientRect();
@@ -85,8 +85,8 @@ export default function WormPage({ series, avg, metric, onMetric, rival, onRival
     e.preventDefault();
   };
 
-  const gapText = isAvg ? `${r.gap >= 0 ? "+" : "-"}${Math.abs(r.gap).toFixed(2)}` : `+${nf.format(Math.abs(r.gap))}`;
-  const gapColour = r.gap >= 0 ? "var(--y)" : "var(--c)";
+  const gapText = r.gap === null ? "-" : isAvg ? `${r.gap >= 0 ? "+" : "-"}${Math.abs(r.gap).toFixed(2)}` : `${r.gap >= 0 ? "+" : "-"}${nf.format(Math.abs(r.gap))}`;
+  const gapColour = r.gap === null ? "var(--w)" : r.gap >= 0 ? "var(--y)" : "var(--c)";
 
   return (
     <main className="wrap worm">
@@ -107,24 +107,40 @@ export default function WormPage({ series, avg, metric, onMetric, rival, onRival
 
       <div className="wkey">
         <span>
-          <svg width="26" height="8" aria-hidden="true"><line x1="0" y1="4" x2="26" y2="4" stroke="var(--c)" strokeWidth="3" /></svg>
-          {name}
-        </span>
-        <span>
           <svg width="26" height="8" aria-hidden="true"><line x1="0" y1="4" x2="26" y2="4" stroke="var(--y)" strokeWidth="3" /></svg>
           Root
         </span>
         <span>
-          <svg width="26" height="8" aria-hidden="true"><line x1="0" y1="4" x2="26" y2="4" stroke="var(--g)" strokeWidth="3" strokeDasharray="2 5" /></svg>
-          Root Avg ~{perInnings}
+          <svg width="26" height="8" aria-hidden="true"><line x1="0" y1="4" x2="26" y2="4" stroke="var(--c)" strokeWidth="3" /></svg>
+          {name}
         </span>
         <button className="metricbtn" onClick={() => setPickingMetric(true)} aria-haspopup="dialog" aria-label={`Chart shows ${isAvg ? "average" : "runs"}. Change what the chart shows`}>
           {isAvg ? "Average" : "Runs"} ▾
         </button>
       </div>
 
+      <section className="wread" aria-live="polite">
+        <div className="wreadhead">
+          <span className="y">After Test {r.n}{r.n === series.nowTests ? " (now)" : ""}</span>
+          <button className="nowkey" onClick={() => setPicked(series.nowTests)}>Now</button>
+        </div>
+        <div className="wrow">
+          <span className="y">Root</span>
+          <span>{show(r.root)}</span>
+        </div>
+        <div className="wrow">
+          <span className="c">{name}</span>
+          <span>{show(r.rival)}{r.rivalDone ? ` (${rivalActive(rival) ? "latest Test" : "career end"}, ${rivalEnd} Tests)` : ""}</span>
+        </div>
+        <div className="wrow">
+          <span>Difference</span>
+          <span style={{ color: gapColour }}>{gapText}</span>
+        </div>
+      </section>
+
+
       <div className="chartbox" tabIndex={0} role="group" aria-label={`Career ${isAvg ? "average" : "runs"} by Tests played. Use the left and right arrow keys to compare any Test.`} onKeyDown={key}>
-        <svg className="chart" viewBox={`0 0 ${W} ${H}`} role="img" aria-label={`Career ${isAvg ? "average" : "runs"} after each Test for ${name} and Root, with Root's forecast`}>
+        <svg className="chart" viewBox={`0 0 ${W} ${H}`} role="img" aria-label={`Career ${isAvg ? "average" : "runs"} after each Test for ${name} and Root`}>
           {yTicks.map((v) => (
             <g key={v}>
               <line x1={PL} y1={sy(v)} x2={PR} y2={sy(v)} stroke="#1f3f3f" strokeWidth="1" shapeRendering="crispEdges" />
@@ -149,10 +165,9 @@ export default function WormPage({ series, avg, metric, onMetric, rival, onRival
           {isAvg && <polyline points={line.rootFlat} fill="none" stroke="var(--y)" strokeWidth="3" strokeDasharray="2 5" strokeLinecap="round" />}
           <polyline points={line.rival} fill="none" stroke="var(--c)" strokeWidth="3" strokeLinejoin="miter" />
           <polyline points={line.root} fill="none" stroke="var(--y)" strokeWidth="3" strokeLinejoin="miter" />
-          <polyline points={line.fore} fill="none" stroke="var(--g)" strokeWidth="3" strokeDasharray="2 5" strokeLinecap="round" />
-          <line x1={rootDot.x} y1={PT} x2={rootDot.x} y2={H - PB} stroke="var(--w)" strokeWidth="1" strokeDasharray="2 3" shapeRendering="crispEdges" />
+          <line x1={rivalDot.x} y1={PT} x2={rivalDot.x} y2={H - PB} stroke="var(--w)" strokeWidth="1" strokeDasharray="2 3" shapeRendering="crispEdges" />
           <circle cx={rivalDot.x} cy={rivalDot.y} r="5" fill="var(--c)" stroke="#000" strokeWidth="2" />
-          <circle cx={rootDot.x} cy={rootDot.y} r="5" fill={r.isForecast ? "var(--g)" : "var(--y)"} stroke="#000" strokeWidth="2" />
+          {rootDot && <circle cx={rootDot.x} cy={rootDot.y} r="5" fill="var(--y)" stroke="#000" strokeWidth="2" />}
           <rect
             x={PL}
             y={PT}
@@ -166,26 +181,8 @@ export default function WormPage({ series, avg, metric, onMetric, rival, onRival
         </svg>
       </div>
 
-      {isAvg && <p className="wnote">Tests 1 to {AVG_FROM} are too few innings to mean much, so they are drawn as a flat dotted line.</p>}
 
-      <section className="wread" aria-live="polite">
-        <div className="wreadhead">
-          <span className="y">After Test {r.n}{r.n === series.nowTests ? " (now)" : ""}</span>
-          <button className="nowkey" onClick={() => setPicked(series.nowTests)}>Now</button>
-        </div>
-        <div className="wrow">
-          <span className="c">{name}</span>
-          <span>{show(r.rival)}{r.rivalDone ? ` (${rivalActive(rival) ? "latest Test" : "career end"}, ${rivalEnd} Tests)` : ""}</span>
-        </div>
-        <div className="wrow">
-          <span style={{ color: r.isForecast ? "var(--g)" : "var(--y)" }}>{r.isForecast ? "Root (forecast)" : "Root"}</span>
-          <span>{show(r.root)}</span>
-        </div>
-        <div className="wrow">
-          <span>Difference</span>
-          <span style={{ color: gapColour }}>{gapText}</span>
-        </div>
-      </section>
+      {isAvg && <p className="wnote">Tests 1 to {AVG_FROM} are too few innings to mean much, so they are drawn as a flat dotted line.</p>}
 
       <button className="bigback" onClick={onBack}>Back</button>
 
