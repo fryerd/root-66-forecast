@@ -1,3 +1,4 @@
+import Topline from "./Topline";
 import { useMemo, useState } from "react";
 import { buildPast, pageCount, pageRows, type PastInn, type PastTest, type PlayedFixture } from "./lib/past";
 import type { HistoryTest } from "./lib/worm";
@@ -23,9 +24,7 @@ export default function PastPage({ root, fixtures, target, asOf, onBack }: Props
 
   return (
     <main className="wrap worm past">
-      <div className="topline">
-        <span className="y">As of {asOf}</span>
-      </div>
+      <Topline asOf={asOf} />
       <header className="titlebar wormbar">
         <button className="backarrow" onClick={onBack} aria-label="Back">
           <svg width="24" height="20" viewBox="0 0 28 24" aria-hidden="true">

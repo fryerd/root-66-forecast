@@ -4,6 +4,7 @@ import fixtureData from "./data/fixtures.json";
 import Slider from "./Slider";
 import WormPage from "./WormPage";
 import PastPage from "./PastPage";
+import Topline from "./Topline";
 import { withLiveCareer } from "./lib/career";
 import type { RivalKey } from "./lib/rivals";
 import historyData from "./data/history.json";
@@ -199,11 +200,7 @@ export default function App() {
   return (
     <main className="wrap">
       <div className="col">
-      <div className="topline">
-        <span className="y">
-          As of {asOfTime} {asOfDay}
-        </span>
-      </div>
+      <Topline asOf={`${asOfTime} ${asOfDay}`} />
       <header className="titlebar">
         <h1>Root v Tendulkar</h1>
       </header>

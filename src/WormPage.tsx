@@ -1,3 +1,4 @@
+import Topline from "./Topline";
 import { useMemo, useState, type KeyboardEvent, type PointerEvent } from "react";
 import { layout, maxTests, readoutAt, type WormSeries } from "./lib/worm";
 import { rivalActive, rivalName, type RivalKey } from "./lib/rivals";
@@ -63,9 +64,7 @@ export default function WormPage({ series, rival, onRival, perInnings, asOf, onB
 
   return (
     <main className="wrap worm">
-      <div className="topline">
-        <span className="y">As of {asOf}</span>
-      </div>
+      <Topline asOf={asOf} />
       <header className="titlebar wormbar">
         <button className="backarrow" onClick={onBack} aria-label="Back">
           <svg width="24" height="20" viewBox="0 0 28 24" aria-hidden="true">
