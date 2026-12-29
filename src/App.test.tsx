@@ -28,6 +28,8 @@ describe("main page", () => {
   it("has the Ceefax-style top line: page and author in white, the last update in yellow", () => {
     const t = text(html);
     expect(t).toContain("P66 @FRYERD");
+    expect(html).toContain('href="https://substack.com/home/post/p-230474508"');
+    expect(html).toContain('rel="noopener noreferrer"'); // opens in a new tab
     expect(t).toMatch(/As of \d\d:\d\d \w{3} \d{1,2} \w{3}/);
   });
   it("has a Past key and no NaN", () => {
