@@ -121,7 +121,7 @@ export default function WormPage({ series, avg, metric, onMetric, rival, onRival
 
       <section className="wread" aria-live="polite">
         <div className="wreadhead">
-          <span className="y">After Test {r.n}{r.n === series.nowTests ? " (now)" : ""}</span>
+          <span>After Test {r.n}{r.n === series.nowTests ? " (now)" : ""}</span>
           <button className="nowkey" onClick={() => setPicked(series.nowTests)}>Now</button>
         </div>
         <div className="wrow">
