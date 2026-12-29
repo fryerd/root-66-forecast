@@ -32,7 +32,7 @@ A small, mobile-first forecast toy. Root needs 1,477 more Test runs to pass Sach
 - **App:** Vite, React 18 and TypeScript. It's a static site with no backend.
 - **Tests:** Vitest, covering the projection maths, the chart maths, the data merge, the scorecard reader and a render check of each page.
 - **Data:** CricketData.org API, called only by a scheduled job, plus Cricsheet for career history (see below).
-- **Automation:** a GitHub Actions workflow runs daily (05:23 UTC) and on every push. It refreshes the stats with `scripts/update-data.mjs`, commits any changes, then tests, builds and deploys.
+- **Automation:** a GitHub Actions workflow runs twice a day (08:00 and 20:00 UTC, though GitHub can start it a few hours late) and on every push. It refreshes the stats with `scripts/update-data.mjs`, commits any changes, then tests, builds and deploys.
 - **Hosting:** GitHub Pages. There are no servers and no recurring costs.
 
 The API key is stored only as the repo secret `CRICKETDATA_API_KEY`. It never reaches the browser.
@@ -54,19 +54,14 @@ All data is in `src/data/`.
 | `root.json`, `fixtures.json` | Root's career totals and England's Test fixtures and scores | the daily job |
 | `history.json` | Every Test of each batsman's career up to a cut-off, one entry per Test | `scripts/build-history.py`, run by hand |
 | `live.json` | Brook's, Smith's and Williamson's Tests since the history ends | the daily job |
-| the live feed (not a file) | Root's runs so far in the Test in play | the Cloudflare Worker in `worker/`, every 10 minutes |
 
 - **History.** Tendulkar's comes from a per-innings CSV (it pre-dates Cricsheet). Everyone else is built from [Cricsheet](https://cricsheet.org/downloads/) ball-by-ball Tests, which covers Dec 2001 onward. Run `python3 -I scripts/build-history.py <tendulkar_csv> <cricsheet_tests_dir>`.
 - **Check new players' totals** against their known career (Tests, runs, innings, not outs) before adding them. Cricsheet can be missing Tests: it has 101 of Pietersen's 104, so he was left out.
 - **Live catch-up.** The daily job reads finished scorecards for the players still playing and adds their new Tests to `live.json`. The app merges it with `history.json`, and if Cricsheet later has the same Test, Cricsheet wins. It stops quietly if the API's daily limit is hit, so Root's results never depend on it.
 - **Add a batsman.** Add them to `PLAYERS` in `scripts/build-history.py` and to `RIVALS` in `src/lib/rivals.ts`. If they are still playing, also add them to `TRACKED` in `scripts/live-innings.mjs`.
 
-## The live feed (Cloudflare Worker)
+## Live updates during a Test: tried, switched off
 
-`worker/` is a small Cloudflare Worker, free tier. A timer wakes it every 10 minutes. If an England Test is in play it reads that match's scorecard from the API and stores Root's runs so far, and the page loads that from `/live.json` when it opens and every 2 minutes after. Visitors never touch the API, so the 100 hits a day only go on polling.
+I built a small Cloudflare Worker (`worker/`) that read the live scorecard every 10 minutes. It is **switched off and not deployed**. The free API updates the team score live but freezes the individual batsmen's list mid-innings, so it could never show a batsman's score ticking up. The best it did was show a finished innings a few hours sooner than the twice-daily job. That wasn't worth the extra account, the API hits and the moving parts. The code is kept in `worker/` in case a better data source turns up; its notes are in `worker/README.md`.
 
-- **Budget:** it is capped at 60 polls a day (the daily job uses about 12). After "Stumps" it sleeps 12 hours, before play starts it checks hourly, and it stops once the Test has finished (the daily job then locks the result in).
-- **Fallback:** if the feed is empty, stale (over 36 hours) or down, the page uses the data it was built with.
-- **Secret:** the API key is the Worker secret `CRICKETDATA_API_KEY`, never in the repo.
-- **Deploy:** `cd worker && npx wrangler login` once, then `npx wrangler deploy`. Set the key with `printf %s "$CRICKETDATA_API_KEY" | npx wrangler secret put CRICKETDATA_API_KEY`.
-- **Look:** `/live.json` is the latest reading and `/status` is its bookkeeping (when it last polled, today's poll count, when it is sleeping until).
+What remains: the twice-daily job records Root's finished innings in a Test in progress (and ignores a batter list that is clearly behind the team score), so a finished innings shows within about 12 hours.
