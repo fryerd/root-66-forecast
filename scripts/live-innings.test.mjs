@@ -1,5 +1,5 @@
 import { describe, expect, it } from "vitest";
-import { addLive, extractInnings, TRACKED } from "./live-innings.mjs";
+import { addLive, extractInnings, staleInnings, TRACKED } from "./live-innings.mjs";
 
 const row = (name, r, text = `c x b y`) => ({ batsman: { id: "i", name }, r, "dismissal-text": text });
 const card = [
@@ -43,6 +43,22 @@ describe("extractInnings, Test in progress", () => {
   it("still refuses to read a finished Test off a 'batting' row", () => {
     const c = [{ inning: "england Inning 1", batting: [row("Joe Root", 10, "batting")] }];
     expect(extractInnings(c, ["joe root"])).toEqual({ status: "pending" });
+  });
+});
+
+describe("stale live scorecards (the free API freezes the batter list)", () => {
+  const frozen = { inning: "England Inning 2", batting: [row("Emilio Gay", 1, "batting"), row("Ben Duckett", 4, "batting")] };
+  it("ignores an innings whose batter list is far behind the team score, so no wrong number is shown", () => {
+    expect(staleInnings(frozen, [{ inning: "England Inning 2", r: 99 }])).toBe(true);
+    const c = [{ inning: "England Inning 1", batting: [row("Joe Root", 46)] }, { inning: "England Inning 2", batting: [row("Joe Root", 0, "batting"), row("Ben Duckett", 4, "batting")] }];
+    const scores = [{ inning: "England Inning 1", r: 267 }, { inning: "England Inning 2", r: 99 }];
+    expect(extractInnings(c, ["joe root"], { live: true, scores })).toEqual({ status: "ok", innings: [[46, 0]], batting: null });
+  });
+  it("trusts a batter list that adds up (extras allowed), and finished innings", () => {
+    const ok = { inning: "England Inning 2", batting: [row("Joe Root", 40, "batting"), row("Ben Duckett", 50, "c x b y")] };
+    expect(staleInnings(ok, [{ inning: "England Inning 2", r: 100 }])).toBe(false);
+    expect(staleInnings({ inning: "I", batting: [row("A", 10)] }, [{ inning: "I", r: 267 }])).toBe(false); // finished: no one batting
+    expect(staleInnings(frozen, [])).toBe(false); // no team score to compare with
   });
 });
 

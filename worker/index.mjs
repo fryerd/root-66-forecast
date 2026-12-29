@@ -18,7 +18,7 @@ async function poll(env, now) {
     const json = await res.json();
     if (json.status !== "success") throw new Error(json.reason ?? `HTTP ${res.status}`);
     const data = json.data;
-    const got = extractInnings(data.scorecard, ["joe root"], { live: true });
+    const got = extractInnings(data.scorecard, ["joe root"], { live: true, scores: data.score });
     const live =
       got.status === "ok"
         ? {

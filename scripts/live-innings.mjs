@@ -15,17 +15,30 @@ const notOutRow = (b) => /not out|retired hurt|retired not out/i.test(b["dismiss
 const stillBatting = (b) => /^batting$/i.test((b["dismissal-text"] ?? "").trim());
 
 /**
+ * The free API updates a live innings' team score but often leaves the batter rows frozen near the start of the innings.
+ * If the batters' runs fall well short of the team score, the rows can't be trusted.
+ */
+export function staleInnings(inn, scores) {
+  const total = (scores ?? []).find((x) => x.inning === inn.inning)?.r;
+  if (typeof total !== "number") return false;
+  if (!(inn.batting ?? []).some(stillBatting)) return false; // a finished innings is complete
+  const sum = (inn.batting ?? []).reduce((a, b) => a + (Number(b.r) || 0), 0);
+  return total - sum > Math.max(12, 0.15 * total); // extras explain a gap of up to about 15%
+}
+
+/**
  * @returns {{ status: "none" | "pending" | "ok", innings?: ([number, number] | null)[] }}
  *   none = he is not in any batting row (did not play, or never batted); pending = a row still says "batting".
  *   innings = [1st, 2nd] slots as [runs, notOut], null where he did not bat, trailing nulls dropped.
  *   With { live: true } (a Test in progress) a "batting" row is read as runs so far and `batting` says which innings.
  */
-export function extractInnings(scorecard, names, { live = false } = {}) {
+export function extractInnings(scorecard, names, { live = false, scores = [] } = {}) {
   const want = new Set(names);
   const slots = [null, null];
   let batting = null; // live only: which innings (0 or 1) he is batting in right now
   let found = false;
   for (const inn of scorecard ?? []) {
+    if (live && staleInnings(inn, scores)) continue; // the batter list is behind the team score: don't show wrong numbers
     const n = Number(/inning\s*(\d)/i.exec(inn.inning ?? "")?.[1] ?? NaN);
     for (const b of inn.batting ?? []) {
       if (!want.has(norm(b.batsman?.name))) continue;

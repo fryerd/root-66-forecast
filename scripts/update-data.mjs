@@ -135,7 +135,7 @@ for (const fx of fixtures) {
   const sc = await api("match_scorecard", { id: fx.matchId }, `scorecard-${fx.matchId}`);
   const data = sc?.data;
   if (!data?.matchStarted || data.matchEnded) continue;
-  const got = extractInnings(data.scorecard, ["joe root"], { live: true });
+  const got = extractInnings(data.scorecard, ["joe root"], { live: true, scores: data.score });
   const next =
     got.status === "ok"
       ? {
